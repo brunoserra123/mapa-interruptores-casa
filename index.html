@@ -2,7 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Mapa de Interruptores — Automação Residencial Zigbee (2D &amp; 3D)</title>
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
   <style>
@@ -40,9 +43,11 @@
       background: var(--bg);
       color: var(--text);
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      overscroll-behavior: none;
     }
 
     /* Header */
@@ -378,6 +383,38 @@
       height: 1000px;
       min-width: 100%;
       min-height: 100%;
+      transform-origin: 0 0;
+      transition: transform 0.12s ease-out;
+    }
+
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px;
+      border-radius: 8px;
+    }
+    .zoom-label {
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 38px;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 75;
+    }
+    .sidebar-backdrop.open { display: block; }
+
+    .sidebar.collapsed {
+      display: none;
     }
 
     .bg-floorplan {
@@ -896,31 +933,122 @@
       .card, .stat-card { box-shadow: none; break-inside: avoid; }
     }
 
-    .mobile-sidebar-btn { display: none; }
+    .mobile-sidebar-btn { display: inline-flex; }
+    .drawer-close-bar { display: none; }
 
-    @media (max-width: 820px) {
-      .sidebar { width: 250px; min-width: 220px; }
-      .form-grid { grid-template-columns: 1fr; }
+    /* ================= GALAXY Z FOLD & TABLET OPTIMIZATIONS ================= */
+    /* Fold aberto (660px–1024px) & tablets: layout enxuto e ergonômico */
+    @media (max-width: 1024px) {
+      .topbar {
+        padding: 8px 12px;
+        gap: 8px;
+      }
+      .brand p { display: none; }
+      .brand h1 { font-size: 15px; }
+      .brand-icon { width: 32px; height: 32px; font-size: 16px; }
+      .tab-btn { padding: 6px 11px; font-size: 12px; }
+      .sidebar { width: 256px; min-width: 240px; }
+      .canvas-toolbar { padding: 7px 10px; gap: 8px; }
+      .legend .legend-item:nth-child(n+4) { display: none; }
+      .hud-3d-top {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+      .hud-group {
+        padding: 5px 6px;
+        gap: 4px;
+        max-width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        scrollbar-width: none;
+      }
+      .hud-group::-webkit-scrollbar { display: none; }
+      .hud-btn { padding: 6px 9px; font-size: 12px; }
     }
 
-    @media (max-width: 680px) {
-      .topbar { padding: 8px 12px; }
-      .brand p { display: none; }
-      .mobile-sidebar-btn { display: inline-flex; }
+    /* Fold aberto em retrato (~673px–768px) e celulares: sidebar em gaveta para liberar tela cheia no mapa */
+    @media (max-width: 780px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .drawer-close-bar { display: flex; }
       .sidebar {
         position: fixed;
         top: 0;
         left: 0;
         bottom: 0;
-        width: 84vw;
-        max-width: 310px;
+        width: 310px;
+        max-width: 85vw;
         z-index: 80;
         transform: translateX(-100%);
-        transition: transform 0.2s ease;
+        transition: transform 0.22s ease;
         box-shadow: var(--shadow-md);
+        display: flex !important;
       }
       .sidebar.mobile-open { transform: translateX(0); }
+      .topbar { justify-content: space-between; }
+      .tabs {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab-btn { flex: 1; justify-content: center; white-space: nowrap; }
+      .hud-3d-inspector {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+      }
+      .hud-3d-hint {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        text-align: center;
+      }
     }
+
+    /* Fold fechado (tela externa estreita ~344px–430px) */
+    @media (max-width: 460px) {
+      .brand h1 { font-size: 14px; }
+      .top-actions .btn { padding: 6px 8px; font-size: 11px; }
+      .legend-label-text { display: none; }
+      .page-container { padding: 12px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .stat-card { padding: 12px; }
+      .stat-value { font-size: 20px; }
+    }
+
+    /* Alvos maiores para dedo e S Pen (Galaxy Z Fold / Tablets / Celulares) */
+    @media (pointer: coarse) {
+      .icon-mini-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 15px;
+        border-radius: 8px;
+      }
+      .room-header { padding: 8px 10px; }
+      .resize-handle {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+        padding: 4px;
+      }
+      .switch-node {
+        min-width: 80px;
+        padding: 6px 9px;
+      }
+      .preset-btn {
+        padding: 10px 9px;
+        font-size: 13px;
+      }
+      .btn { min-height: 34px; }
+      .hud-btn { min-height: 34px; }
+      .desktop-hint-only { display: none; }
+      .touch-hint-only { display: inline; }
+    }
+    .touch-hint-only { display: none; }
 
     /* ================= 3D VIEWER STYLES ================= */
     #view-3d {
@@ -1098,10 +1226,13 @@
 
   <!-- VIEW 1: MAPA DA CASA -->
   <main class="main-view active" id="view-map">
+    <!-- Backdrop for drawer on Fold/Mobile -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
     <!-- Left Sidebar -->
     <aside class="sidebar" id="map-sidebar">
-      <div class="sidebar-section mobile-sidebar-btn" style="justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-alt);">
-        <strong style="font-size:13px;">Cômodos &amp; Pavimentos</strong>
+      <div class="sidebar-section drawer-close-bar" style="justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-alt);">
+        <strong style="font-size:13px;">🏠 Cômodos &amp; Pavimentos</strong>
         <button class="btn btn-sm" onclick="toggleMobileSidebar(false)">✕ Fechar</button>
       </div>
       <div class="sidebar-section">
@@ -1143,19 +1274,25 @@
     <section class="canvas-wrapper">
       <div class="canvas-toolbar">
         <div class="legend">
-          <button class="btn btn-sm btn-primary mobile-sidebar-btn" onclick="toggleMobileSidebar(true)">☰ Cômodos</button>
-          <span style="font-weight:700;color:var(--text);">Fiação:</span>
-          <span class="legend-item"><span class="dot dot-green"></span> Com Neutro (Repetidor Zigbee)</span>
+          <button class="btn btn-sm btn-primary mobile-sidebar-btn" id="btn-toggle-sidebar" onclick="toggleSidebarAuto()">☰ Cômodos</button>
+          <div class="zoom-controls" title="Zoom do mapa 2D">
+            <button class="btn btn-sm" style="border:none;padding:3px 8px;" onclick="setCanvasZoom(canvasZoom - 0.12)">−</button>
+            <span class="zoom-label" id="zoom-2d-label">100%</span>
+            <button class="btn btn-sm" style="border:none;padding:3px 8px;" onclick="setCanvasZoom(canvasZoom + 0.12)">+</button>
+            <button class="btn btn-sm" style="border:none;padding:3px 7px;" onclick="fit2DCanvas()" title="Ajustar casa inteira na tela">⛶</button>
+          </div>
+          <span class="legend-label-text" style="font-weight:700;color:var(--text);">Fiação:</span>
+          <span class="legend-item"><span class="dot dot-green"></span> Neutro</span>
           <span class="legend-item"><span class="dot dot-amber"></span> Sem Neutro</span>
-          <span class="legend-item"><span class="dot dot-slate"></span> A Verificar</span>
-          <span class="legend-item"><span class="dot dot-purple"></span> Paralelo (3-Way)</span>
+          <span class="legend-item"><span class="dot dot-slate"></span> Verificar</span>
+          <span class="legend-item"><span class="dot dot-purple"></span> 3-Way</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="document.getElementById('bg-img-input').click()">🖼️ Planta de Fundo</button>
-          <button class="btn btn-sm" id="btn-clear-bg" style="display:none" onclick="clearBackgroundImage()">✖ Remover Fundo</button>
+          <button class="btn btn-sm" onclick="document.getElementById('bg-img-input').click()">🖼️ Fundo</button>
+          <button class="btn btn-sm" id="btn-clear-bg" style="display:none" onclick="clearBackgroundImage()">✖ Fundo</button>
           <input type="file" id="bg-img-input" accept="image/*" style="display:none" onchange="uploadBackgroundImage(event)" />
-          <button class="btn btn-sm" onclick="loadExampleHouse()">✨ Carregar Exemplo</button>
-          <button class="btn btn-sm btn-danger" onclick="resetAll()">🗑️ Limpar Tudo</button>
+          <button class="btn btn-sm" onclick="loadExampleHouse()">✨ Exemplo</button>
+          <button class="btn btn-sm btn-danger" onclick="resetAll()">🗑️</button>
         </div>
       </div>
 
@@ -1221,7 +1358,8 @@
       </div>
 
       <div class="hud-3d-hint">
-        Arraste: Girar 360° • Botão direito / Shift: Mover • Scroll: Zoom • Clique no interruptor: Ligar/Desligar luz
+        <span class="desktop-hint-only">Arraste: Girar 360° • Botão direito / Shift: Mover • Scroll: Zoom • Clique no interruptor: Ligar/Desligar luz</span>
+        <span class="touch-hint-only">1 dedo: Girar 360° • Pinça: Zoom • Toque no interruptor: Luz</span>
       </div>
     </div>
   </main>
@@ -2130,16 +2268,73 @@
       });
     }
 
-    function toggleMobileSidebar(open) {
-      const sb = document.getElementById('map-sidebar');
-      if (sb) sb.classList.toggle('mobile-open', open);
+    let canvasZoom = 1;
+
+    function setCanvasZoom(z) {
+      canvasZoom = Math.max(0.45, Math.min(1.5, Math.round(z * 100) / 100));
+      const board = document.getElementById('canvas-board');
+      if (board) board.style.transform = `scale(${canvasZoom})`;
+      const lbl = document.getElementById('zoom-2d-label');
+      if (lbl) lbl.textContent = Math.round(canvasZoom * 100) + '%';
     }
 
-    // Global Pointer Move / Up for Drag & Resize (Desktop + Mobile Touch)
+    function fit2DCanvas() {
+      const floorRooms = state.rooms.filter(r => r.floorId === state.activeFloorId);
+      const scroll = document.getElementById('canvas-scroll');
+      if (!scroll) return;
+      if (!floorRooms.length) {
+        setCanvasZoom(1);
+        return;
+      }
+      let maxX = 0, maxY = 0;
+      floorRooms.forEach(r => {
+        maxX = Math.max(maxX, r.x + r.w + 48);
+        maxY = Math.max(maxY, r.y + r.h + 48);
+      });
+      const zx = scroll.clientWidth / Math.max(320, maxX);
+      const zy = scroll.clientHeight / Math.max(260, maxY);
+      setCanvasZoom(Math.min(1.15, Math.max(0.5, Math.min(zx, zy))));
+      scroll.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('map-sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (sb) sb.classList.toggle('mobile-open', open);
+      if (bd) bd.classList.toggle('open', open && window.innerWidth <= 780);
+    }
+
+    function toggleSidebarAuto() {
+      const sb = document.getElementById('map-sidebar');
+      if (!sb) return;
+      if (window.innerWidth <= 780) {
+        const isOpen = sb.classList.contains('mobile-open');
+        toggleMobileSidebar(!isOpen);
+      } else {
+        sb.classList.toggle('collapsed');
+      }
+    }
+
+    // Re-adjust cleanly when folding/unfolding Galaxy Z Fold or rotating screen
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        if (document.getElementById('view-3d').classList.contains('active')) resize3D();
+      }, 220);
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 780) {
+        const bd = document.getElementById('sidebar-backdrop');
+        if (bd) bd.classList.remove('open');
+      }
+    });
+
+    // Global Pointer Move / Up for Drag & Resize (Desktop + Fold/Touch, zoom-aware)
     window.addEventListener('pointermove', e => {
       if (!activeDrag) return;
-      const dx = e.clientX - activeDrag.startX;
-      const dy = e.clientY - activeDrag.startY;
+      const rawDx = e.clientX - activeDrag.startX;
+      const rawDy = e.clientY - activeDrag.startY;
+      const dx = rawDx / canvasZoom;
+      const dy = rawDy / canvasZoom;
 
       if (activeDrag.type === 'room-move') {
         const nx = Math.max(12, Math.round((activeDrag.origX + dx) / 12) * 12);
@@ -2156,10 +2351,10 @@
         const room = state.rooms.find(r => r.id === activeDrag.roomId);
         if (room) { room.w = nw; room.h = nh; }
       } else if (activeDrag.type === 'switch-move') {
-        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) activeDrag.moved = true;
+        if (Math.abs(rawDx) > 8 || Math.abs(rawDy) > 8) activeDrag.moved = true;
         if (!activeDrag.moved) return;
-        const pctX = activeDrag.origRx + (dx / activeDrag.bodyRect.width) * 100;
-        const pctY = activeDrag.origRy + (dy / activeDrag.bodyRect.height) * 100;
+        const pctX = activeDrag.origRx + (rawDx / activeDrag.bodyRect.width) * 100;
+        const pctY = activeDrag.origRy + (rawDy / activeDrag.bodyRect.height) * 100;
         const rx = Math.max(10, Math.min(90, Math.round(pctX)));
         const ry = Math.max(14, Math.min(86, Math.round(pctY)));
         activeDrag.el.style.left = rx + '%';
@@ -2559,6 +2754,7 @@
       state.switches = switches;
       saveState();
       renderAll();
+      if (window.innerWidth <= 1024) setTimeout(fit2DCanvas, 40);
       showToast('Casa exemplo carregada! Edite ou clique em "Lista de Compras".');
     }
 
