@@ -1,0 +1,3480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa de Interruptores — Automação Residencial Zigbee (2D &amp; 3D)</title>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --green: #059669;
+      --green-soft: #d1fae5;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --blue: #0284c7;
+      --blue-soft: #e0f2fe;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    .tab-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--surface-alt); border-color: #94a3b8; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+    .btn-success {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .btn-success:hover { background: #047857; }
+
+    .btn-danger {
+      background: var(--red-soft);
+      border-color: #fecaca;
+      color: var(--red);
+    }
+    .btn-danger:hover { background: #fecaca; }
+
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    /* Main Layout */
+    .main-view {
+      flex: 1;
+      display: none;
+      overflow: hidden;
+    }
+    .main-view.active { display: flex; }
+
+    /* Map Workspace */
+    .sidebar {
+      width: 310px;
+      min-width: 280px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-section {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-section h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      padding: 7px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      text-align: left;
+    }
+    .preset-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .floors-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .floor-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .floor-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .floor-pill .del-floor {
+      opacity: 0.7;
+      font-size: 11px;
+      margin-left: 2px;
+    }
+    .floor-pill .del-floor:hover { opacity: 1; }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .room-list-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .room-list-item:hover { border-color: var(--primary); }
+    .room-list-item.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .room-list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .room-list-name {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .room-color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .room-list-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Canvas Area */
+    .canvas-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .canvas-toolbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-slate { background: #64748b; }
+    .dot-purple { background: var(--purple); }
+
+    .canvas-scroll {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      background-color: #eef2f7;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .canvas-board {
+      position: relative;
+      width: 1500px;
+      height: 1000px;
+      min-width: 100%;
+      min-height: 100%;
+    }
+
+    .bg-floorplan {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      max-width: 1200px;
+      opacity: 0.35;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Room Box on Canvas */
+    .room-box {
+      position: absolute;
+      border-radius: 12px;
+      border: 2.5px solid #475569;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      min-width: 160px;
+      min-height: 120px;
+      transition: box-shadow 0.15s;
+    }
+
+    .room-box.selected {
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.3), var(--shadow-md);
+      z-index: 15 !important;
+    }
+
+    .room-header {
+      padding: 6px 10px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: grab;
+      border-radius: 9px 9px 0 0;
+      touch-action: none;
+    }
+    .room-header:active { cursor: grabbing; }
+
+    .room-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .room-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-mini-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .icon-mini-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .icon-mini-btn.danger:hover { background: var(--red); border-color: var(--red); }
+
+    .room-body {
+      flex: 1;
+      position: relative;
+      overflow: visible;
+    }
+
+    .room-empty-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      color: var(--text-muted);
+      font-size: 11px;
+      pointer-events: none;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 22px;
+      height: 22px;
+      cursor: nwse-resize;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 2px;
+      color: #94a3b8;
+      font-size: 12px;
+      touch-action: none;
+    }
+
+    /* Switch Node inside Room */
+    .switch-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      border: 2px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 5px 8px;
+      min-width: 72px;
+      cursor: grab;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
+      z-index: 10;
+      transition: transform 0.1s, box-shadow 0.15s;
+      touch-action: none;
+    }
+    .switch-node:hover {
+      box-shadow: 0 5px 14px rgba(79, 70, 229, 0.28);
+      z-index: 25;
+    }
+    .switch-node:active { cursor: grabbing; }
+
+    .switch-node.neutral-com { border-color: var(--green); }
+    .switch-node.neutral-sem { border-color: var(--amber); }
+    .switch-node.neutral-hibrido { border-color: var(--blue); }
+    .switch-node.neutral-verificar { border-color: #64748b; border-style: dashed; }
+
+    .switch-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .switch-gangs {
+      display: flex;
+      gap: 2px;
+      align-items: center;
+    }
+
+    .gang-key {
+      width: 7px;
+      height: 13px;
+      border-radius: 2px;
+      background: var(--primary);
+      display: inline-block;
+    }
+
+    .switch-node.finish-preto .gang-key { background: #1e293b; }
+    .switch-node.finish-cinza .gang-key { background: #64748b; }
+
+    .switch-count {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .switch-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+      max-width: 115px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .switch-badges {
+      display: flex;
+      gap: 3px;
+      margin-top: 3px;
+      flex-wrap: wrap;
+    }
+
+    .mini-tag {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text-muted);
+    }
+    .mini-tag.green { background: var(--green-soft); color: var(--green); }
+    .mini-tag.amber { background: var(--amber-soft); color: var(--amber); }
+    .mini-tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .mini-tag.blue { background: var(--blue-soft); color: var(--blue); }
+
+    /* Empty Canvas Hero */
+    .canvas-empty {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 32px;
+      max-width: 480px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      z-index: 5;
+    }
+    .canvas-empty h3 { font-size: 18px; margin-bottom: 8px; }
+    .canvas-empty p { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 18px; }
+    .canvas-empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    /* Shopping List & Guide Views */
+    .page-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px;
+    }
+    .page-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--text); }
+    .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    .alert-box {
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.45;
+    }
+    .alert-amber { background: var(--amber-soft); border: 1px solid #fcd34d; color: #92400e; }
+    .alert-green { background: var(--green-soft); border: 1px solid #6ee7b7; color: #065f46; }
+    .alert-blue { background: var(--blue-soft); border: 1px solid #7dd3fc; color: #075985; }
+    .alert-purple { background: var(--purple-soft); border: 1px solid #c4b5fd; color: #5b21b6; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card-header h3 { font-size: 15px; font-weight: 700; }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      background: var(--surface-alt);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .price-input {
+      width: 92px;
+      padding: 5px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-green { background: var(--green-soft); color: var(--green); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-slate { background: #e2e8f0; color: #475569; }
+    .pill-blue { background: var(--blue-soft); color: var(--blue); }
+    .pill-purple { background: var(--purple-soft); color: var(--purple); }
+
+    /* Guide cards */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .guide-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .guide-card h3 { font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .guide-card p, .guide-card li {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.55;
+    }
+    .guide-card ul { padding-left: 18px; margin-top: 8px; }
+    .guide-card li { margin-bottom: 6px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { font-size: 16px; font-weight: 700; }
+    .modal-close {
+      border: none;
+      background: transparent;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-alt);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .form-full { grid-column: 1 / -1; }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .helper-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .gang-picker {
+      display: flex;
+      gap: 6px;
+    }
+    .gang-opt {
+      flex: 1;
+      padding: 8px 4px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .gang-opt.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .color-swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .swatch.active {
+      border-color: #0f172a;
+      transform: scale(1.1);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Print Styles */
+    @media print {
+      body { height: auto; overflow: visible; background: #fff; }
+      .topbar, .sidebar, .canvas-toolbar, .no-print { display: none !important; }
+      .main-view { display: none !important; }
+      #view-shopping { display: block !important; overflow: visible; }
+      .page-container { padding: 0; overflow: visible; }
+      .card, .stat-card { box-shadow: none; break-inside: avoid; }
+    }
+
+    .mobile-sidebar-btn { display: none; }
+
+    @media (max-width: 820px) {
+      .sidebar { width: 250px; min-width: 220px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar { padding: 8px 12px; }
+      .brand p { display: none; }
+      .mobile-sidebar-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 84vw;
+        max-width: 310px;
+        z-index: 80;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.mobile-open { transform: translateX(0); }
+    }
+
+    /* ================= 3D VIEWER STYLES ================= */
+    #view-3d {
+      position: relative;
+      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b1120 75%);
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #canvas-3d-wrap {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-3d-wrap:active { cursor: grabbing; }
+
+    .hud-3d-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 6px 8px;
+      border-radius: 12px;
+      pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-btn {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .hud-btn:hover { background: rgba(79, 70, 229, 0.55); border-color: #818cf8; color: #fff; }
+    .hud-btn.active { background: var(--primary); border-color: #818cf8; color: #fff; }
+
+    .hud-select {
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .hud-3d-inspector {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      width: 310px;
+      max-width: calc(100vw - 32px);
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #f8fafc;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      z-index: 25;
+      display: none;
+    }
+    .hud-3d-inspector.open { display: block; }
+    .hud-3d-inspector h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .hud-3d-inspector p { font-size: 12px; color: #cbd5e1; margin-bottom: 8px; line-height: 1.45; }
+
+    .hud-3d-hint {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 11px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .hud-3d-empty {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 26px 30px;
+      max-width: 440px;
+      text-align: center;
+      z-index: 20;
+      display: none;
+    }
+    .hud-3d-empty h3 { font-size: 18px; margin-bottom: 8px; }
+    .hud-3d-empty p { font-size: 13px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5; }
+
+    .transfer-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .transfer-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .transfer-link-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">💡</div>
+      <div>
+        <h1>Mapa de Interruptores</h1>
+        <p>Planejador de Automação Residencial • Zigbee</p>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="map" onclick="switchTab('map')">
+        🗺️ Mapa 2D
+      </button>
+      <button class="tab-btn" data-tab="3d" onclick="switchTab('3d')">
+        🧊 Mapa 3D
+      </button>
+      <button class="tab-btn" data-tab="shopping" onclick="switchTab('shopping')">
+        🛒 Compras <span class="tab-badge" id="badge-total-switches">0</span>
+      </button>
+      <button class="tab-btn" data-tab="guide" onclick="switchTab('guide')">
+        ⚡ Guia Zigbee
+      </button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="btn btn-primary btn-sm" onclick="openTransferModal()" title="Enviar do celular para o PC e abrir em 3D">📲 Enviar pro PC</button>
+      <button class="btn btn-sm" onclick="exportJSON()" title="Salvar arquivo de backup">💾 Backup</button>
+      <button class="btn btn-sm" onclick="document.getElementById('import-file').click()" title="Carregar backup JSON">📂 Abrir</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)" />
+    </div>
+  </header>
+
+  <!-- VIEW 1: MAPA DA CASA -->
+  <main class="main-view active" id="view-map">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="map-sidebar">
+      <div class="sidebar-section mobile-sidebar-btn" style="justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-alt);">
+        <strong style="font-size:13px;">Cômodos &amp; Pavimentos</strong>
+        <button class="btn btn-sm" onclick="toggleMobileSidebar(false)">✕ Fechar</button>
+      </div>
+      <div class="sidebar-section">
+        <h2>
+          Pavimentos
+          <button class="btn btn-sm" onclick="addFloor()" style="padding:2px 7px;font-size:11px;">+ Andar</button>
+        </h2>
+        <div class="floors-bar" id="floors-bar"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <h2>Adicionar Cômodo</h2>
+        <div class="preset-grid">
+          <button class="preset-btn" onclick="quickAddRoom('Sala de Estar', '#dbeafe', '#2563eb')">🛋️ Sala</button>
+          <button class="preset-btn" onclick="quickAddRoom('Cozinha', '#fef3c7', '#d97706')">🍳 Cozinha</button>
+          <button class="preset-btn" onclick="quickAddRoom('Quarto', '#ede9fe', '#7c3aed')">🛏️ Quarto</button>
+          <button class="preset-btn" onclick="quickAddRoom('Suíte', '#fce7f3', '#db2777')">🛌 Suíte</button>
+          <button class="preset-btn" onclick="quickAddRoom('Banheiro', '#cffafe', '#0891b2')">🚿 Banheiro</button>
+          <button class="preset-btn" onclick="quickAddRoom('Corredor', '#f1f5f9', '#475569')">🚪 Corredor</button>
+          <button class="preset-btn" onclick="quickAddRoom('Lavanderia', '#dcfce7', '#16a34a')">🧺 Lavanderia</button>
+          <button class="preset-btn" onclick="quickAddRoom('Garagem / Externa', '#e2e8f0', '#334155')">🚗 Garagem</button>
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:8px;justify-content:center;" onclick="openRoomModal()">
+          + Cômodo Personalizado
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-muted);letter-spacing:.05em;">
+            Cômodos neste andar (<span id="room-count-floor">0</span>)
+          </span>
+        </div>
+        <div id="sidebar-room-list"></div>
+      </div>
+    </aside>
+
+    <!-- Right Canvas -->
+    <section class="canvas-wrapper">
+      <div class="canvas-toolbar">
+        <div class="legend">
+          <button class="btn btn-sm btn-primary mobile-sidebar-btn" onclick="toggleMobileSidebar(true)">☰ Cômodos</button>
+          <span style="font-weight:700;color:var(--text);">Fiação:</span>
+          <span class="legend-item"><span class="dot dot-green"></span> Com Neutro (Repetidor Zigbee)</span>
+          <span class="legend-item"><span class="dot dot-amber"></span> Sem Neutro</span>
+          <span class="legend-item"><span class="dot dot-slate"></span> A Verificar</span>
+          <span class="legend-item"><span class="dot dot-purple"></span> Paralelo (3-Way)</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="document.getElementById('bg-img-input').click()">🖼️ Planta de Fundo</button>
+          <button class="btn btn-sm" id="btn-clear-bg" style="display:none" onclick="clearBackgroundImage()">✖ Remover Fundo</button>
+          <input type="file" id="bg-img-input" accept="image/*" style="display:none" onchange="uploadBackgroundImage(event)" />
+          <button class="btn btn-sm" onclick="loadExampleHouse()">✨ Carregar Exemplo</button>
+          <button class="btn btn-sm btn-danger" onclick="resetAll()">🗑️ Limpar Tudo</button>
+        </div>
+      </div>
+
+      <div class="canvas-scroll" id="canvas-scroll">
+        <div class="canvas-board" id="canvas-board">
+          <img id="bg-floorplan-img" class="bg-floorplan" style="display:none" alt="Planta de fundo" />
+          <div class="canvas-empty" id="canvas-empty" style="display:none;">
+            <h3>Monte o mapa da sua casa 🏠</h3>
+            <p>
+              Clique nos cômodos na barra à esquerda para desenhar sua casa, arraste cada cômodo para a posição real e clique no botão <strong>+</strong> de cada cômodo para adicionar os interruptores.
+            </p>
+            <div class="canvas-empty-actions">
+              <button class="btn btn-primary" onclick="quickAddRoom('Sala de Estar', '#dbeafe', '#2563eb')">+ Começar com a Sala</button>
+              <button class="btn" onclick="loadExampleHouse()">✨ Ver Casa Exemplo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 1B: MAPA 3D -->
+  <main class="main-view" id="view-3d">
+    <div id="canvas-3d-wrap">
+      <div class="hud-3d-top">
+        <div class="hud-group">
+          <button class="hud-btn" onclick="set3DCameraPreset('iso')" title="Vista Isométrica">🏠 Isométrica</button>
+          <button class="hud-btn" onclick="set3DCameraPreset('top')" title="Vista de Cima">⬆️ Topo</button>
+          <button class="hud-btn" onclick="set3DCameraPreset('front')" title="Vista Frontal">📐 Frontal</button>
+          <button class="hud-btn" id="btn-3d-spin" onclick="toggle3DSpin()">🔄 Girar</button>
+        </div>
+
+        <div class="hud-group">
+          <select class="hud-select" id="select-3d-floor" onchange="rebuild3DScene()" title="Filtrar pavimento">
+            <option value="all">🏢 Todos os Andares</option>
+          </select>
+          <button class="hud-btn" id="btn-3d-walls" onclick="cycle3DWallHeight()">🧱 Paredes: Médias</button>
+          <button class="hud-btn active" id="btn-3d-lights" onclick="toggleAll3DLights()">💡 Luzes: Ligadas</button>
+          <button class="hud-btn active" id="btn-3d-mesh" onclick="toggle3DMesh()">📡 Rede Zigbee</button>
+          <button class="hud-btn" onclick="toggle3DFullscreen()">🖥️ Tela Cheia</button>
+        </div>
+      </div>
+
+      <div class="hud-3d-empty" id="hud-3d-empty">
+        <h3>Nenhum cômodo no mapa ainda 🧊</h3>
+        <p>Adicione seus cômodos no <strong>Mapa 2D</strong> (ou carregue a casa exemplo) para ver sua casa inteira em 3D com os interruptores nas paredes e a malha Zigbee!</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="loadExampleHouse(); rebuild3DScene();">✨ Carregar Casa Exemplo</button>
+          <button class="btn" onclick="switchTab('map')">🗺️ Voltar ao Mapa 2D</button>
+        </div>
+      </div>
+
+      <div class="hud-3d-inspector" id="hud-3d-inspector">
+        <h4>
+          <span id="insp-3d-title">Interruptor</span>
+          <button style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;" onclick="close3DInspector()">×</button>
+        </h4>
+        <p id="insp-3d-meta"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="hud-btn active" id="insp-3d-toggle-light" onclick="toggleSelected3DRoomLight()">💡 Ligar / Apagar Luz</button>
+          <button class="hud-btn" id="insp-3d-edit" onclick="editSelected3DSwitch()">✎ Editar</button>
+        </div>
+      </div>
+
+      <div class="hud-3d-hint">
+        Arraste: Girar 360° • Botão direito / Shift: Mover • Scroll: Zoom • Clique no interruptor: Ligar/Desligar luz
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 2: LISTA DE COMPRAS -->
+  <main class="main-view" id="view-shopping">
+    <div class="page-container">
+      <div class="page-inner">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;" class="no-print">
+          <div>
+            <h2 style="font-size:20px;font-weight:800;">🛒 Lista de Compras &amp; Resumo da Automação</h2>
+            <p style="font-size:13px;color:var(--text-muted);">Agrupado automaticamente por modelo, teclas, caixinha, fiação e acabamento.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="copyShoppingList()">📋 Copiar para WhatsApp</button>
+            <button class="btn" onclick="exportCSV()">📊 Exportar CSV (Excel)</button>
+            <button class="btn" onclick="window.print()">🖨️ Imprimir / PDF</button>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="stats-grid" id="shopping-stats"></div>
+
+        <!-- Alerts -->
+        <div id="shopping-alerts"></div>
+
+        <!-- Grouped Shopping Table -->
+        <div class="card">
+          <div class="card-header">
+            <h3>📦 O que você precisa comprar (Agrupado)</h3>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="include-hub-checkbox" onchange="toggleIncludeHub(this.checked)" />
+              Incluir 1x Hub Zigbee 3.0 na lista
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:42px;">OK</th>
+                  <th style="width:65px;">Qtd</th>
+                  <th>Modelo / Especificação</th>
+                  <th>Fiação</th>
+                  <th>Cômodos</th>
+                  <th style="width:120px;">Preço Unit. (R$)</th>
+                  <th style="width:120px;">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody id="shopping-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Detailed Per-Room Checklist -->
+        <div class="card">
+          <div class="card-header">
+            <h3>📋 Detalhamento por Cômodo (Checklist de Conferência na Parede)</h3>
+            <span style="font-size:12px;color:var(--text-muted);">Clique em qualquer linha para editar o interruptor</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Andar / Cômodo</th>
+                  <th>Ponto / O que controla</th>
+                  <th>Teclas &amp; Caixa</th>
+                  <th>Fiação (Neutro)</th>
+                  <th>Extras</th>
+                  <th>Obs.</th>
+                </tr>
+              </thead>
+              <tbody id="detail-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 3: GUIA NEUTRO & ZIGBEE -->
+  <main class="main-view" id="view-guide">
+    <div class="page-container">
+      <div class="page-inner">
+        <div style="margin-bottom:18px;">
+          <h2 style="font-size:20px;font-weight:800;">⚡ Guia Rápido: Fio Neutro &amp; Interruptores Zigbee</h2>
+          <p style="font-size:13px;color:var(--text-muted);">Tudo o que você precisa conferir nas caixinhas da sua casa antes de passar o cartão.</p>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-card">
+            <h3>🔵 "Tem fio azul na caixinha = tem neutro?"</h3>
+            <p><strong>Na teoria sim, mas sempre confirme!</strong> Pela norma brasileira (NBR 5410), o fio <strong>azul claro</strong> é o Neutro. Porém:</p>
+            <ul>
+              <li>Em muitas casas, o fio azul <em>passa direto pelo conduíte</em> dentro da caixinha do interruptor sem estar cortado — se ele realmente for neutro, dá para derivar dali facilmente!</li>
+              <li>Em instalações antigas ou fora de padrão, às vezes usam fio azul como <strong>retorno da lâmpada</strong> ou fase.</li>
+              <li><strong>Como conferir com segurança:</strong> desligue o disjuntor para abrir a caixinha. Para testar, o ideal é medir com multímetro (Fase + Neutro = ~127V ou ~220V) ou chamar um eletricista para checar os pontos principais em 15 minutos.</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <h3>📡 Zigbee: Com Neutro vs Sem Neutro</h3>
+            <p>No protocolo <strong>Zigbee</strong>, essa diferença é ainda mais importante que no Wi-Fi:</p>
+            <ul>
+              <li><span class="pill pill-green">Com Neutro</span> <strong>Melhor opção!</strong> Além de não piscar LEDs fracos e não precisar de capacitor no teto, cada interruptor Zigbee com neutro vira um <strong>Repetidor (Router)</strong> que fortalece o sinal Zigbee pela casa inteira.</li>
+              <li><span class="pill pill-amber">Sem Neutro</span> Funciona super bem onde não dá para puxar neutro, mas ele <strong>NÃO repete o sinal Zigbee</strong> (é "end-device") e em lâmpadas muito fracas (&lt; 7W) pode precisar instalar um pequeno capacitor no bocal da lâmpada (geralmente vem na caixa).</li>
+              <li><strong>Dica de ouro:</strong> Você pode misturar! Coloque <em>Com Neutro</em> onde tiver (especialmente em corredores e sala para espalhar o sinal Mesh) e <em>Sem Neutro</em> só onde realmente não houver neutro.</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <h3>🧠 Não esqueça do Hub Zigbee!</h3>
+            <p>Interruptores Zigbee não conectam direto no roteador Wi-Fi — eles falam com um <strong>Hub Zigbee</strong>:</p>
+            <ul>
+              <li><strong>Mais fácil (Tuya / Smart Life / Alexa):</strong> Hub Zigbee 3.0 com cabo de rede RJ45 (ex: Zemismart, Nova Digital, Moes). Conecta na Alexa / Google Home facilmente.</li>
+              <li><strong>Mais avançado (Local 100%):</strong> Dongle USB Zigbee (ex: Sonoff ZBDongle) + Home Assistant.</li>
+              <li><strong>Vantagem:</strong> Mesmo com 20 ou 40 interruptores, seu Wi-Fi não fica lento nem sobrecarregado, e o acionamento é instantâneo!</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <h3>📐 Padrão Brasileiro: Caixinha 4x2, 4x4 e Paralelo</h3>
+            <ul>
+              <li><strong>Caixa 4x2 (padrão):</strong> Geralmente comporta interruptores inteligentes de <strong>1, 2 ou 3 teclas</strong>.</li>
+              <li><strong>Caixa 4x4 (dupla):</strong> Para <strong>4 ou 6 teclas</strong> (ou dois módulos lado a lado). Confira sempre se o interruptor comprado é <strong>padrão Brasil (BR)</strong> e não padrão EUA/Europa!</li>
+              <li><strong>Interruptor Paralelo (Three-Way):</strong> Ex: acende na porta do quarto e apaga perto da cama. Com Zigbee, você <strong>não precisa de ligação paralela física complicada</strong>: basta colocar 2 interruptores Zigbee (o principal ligado na lâmpada e o secundário ligado só na energia) e fazer a <em>Associação Multi-Control</em> no app!</li>
+              <li><strong>Interruptor + Tomada na mesma caixinha:</strong> Existem modelos Zigbee integrados (ex: 1 tecla + 1 tomada 10A/20A ou 2 teclas + 1 tomada), ou você pode separar/usar mini módulo Zigbee atrás do espelho atual.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: CÔMODO -->
+  <div class="modal-backdrop" id="room-modal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="room-modal-title">Novo Cômodo</h3>
+        <button class="modal-close" onclick="closeModal('room-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="room-id" />
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="room-name">Nome do Cômodo</label>
+          <input type="text" id="room-name" placeholder="Ex: Sala de TV, Quarto Casal, Varanda..." />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Cor no Mapa</label>
+          <div class="color-swatches" id="room-color-swatches"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="room-w">Largura (px)</label>
+            <input type="number" id="room-w" min="160" max="800" step="20" value="260" />
+          </div>
+          <div class="form-group">
+            <label for="room-h">Altura (px)</label>
+            <input type="number" id="room-h" min="120" max="700" step="20" value="190" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="btn-delete-room" style="display:none;" onclick="deleteCurrentRoom()">Excluir Cômodo</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button class="btn" onclick="closeModal('room-modal')">Cancelar</button>
+          <button class="btn btn-primary" onclick="saveRoom()">Salvar Cômodo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INTERRUPTOR -->
+  <div class="modal-backdrop" id="switch-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="switch-modal-title">Adicionar Interruptor</h3>
+        <button class="modal-close" onclick="closeModal('switch-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="sw-id" />
+        <input type="hidden" id="sw-room-id" />
+
+        <div class="form-grid">
+          <div class="form-group form-full">
+            <label for="sw-label">O que este interruptor controla? (Local / Luzes)</label>
+            <input type="text" id="sw-label" placeholder="Ex: Entrada — Lustre + Spot + Fita LED" />
+          </div>
+
+          <div class="form-group form-full">
+            <label>Quantidade de Teclas / Botões</label>
+            <div class="gang-picker" id="gang-picker">
+              <button type="button" class="gang-opt" data-gangs="1" onclick="selectGangs(1)">1 Tecla</button>
+              <button type="button" class="gang-opt" data-gangs="2" onclick="selectGangs(2)">2 Teclas</button>
+              <button type="button" class="gang-opt" data-gangs="3" onclick="selectGangs(3)">3 Teclas</button>
+              <button type="button" class="gang-opt" data-gangs="4" onclick="selectGangs(4)">4 Teclas</button>
+              <button type="button" class="gang-opt" data-gangs="6" onclick="selectGangs(6)">6 Teclas</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sw-box">Tamanho da Caixinha</label>
+            <select id="sw-box">
+              <option value="4x2">Caixa 4x2 (Padrão)</option>
+              <option value="4x4">Caixa 4x4 (Dupla)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sw-outlet">Tem Tomada na mesma caixa?</label>
+            <select id="sw-outlet">
+              <option value="nenhuma">Não (só interruptor)</option>
+              <option value="1x10A">Sim, + 1 Tomada 10A</option>
+              <option value="1x20A">Sim, + 1 Tomada 20A</option>
+              <option value="2x10A">Sim, + 2 Tomadas 10A</option>
+            </select>
+          </div>
+
+          <div class="form-group form-full">
+            <label for="sw-neutral">Fiação na Caixinha (Neutro)</label>
+            <select id="sw-neutral">
+              <option value="verificar">❓ Ainda vou verificar na parede</option>
+              <option value="com">🟢 Com Neutro (Fio Azul confirmado — vira Repetidor Zigbee)</option>
+              <option value="sem">🟠 Sem Neutro (Só Fase + Retorno)</option>
+              <option value="hibrido">🔵 Comprar modelo Híbrido (funciona com ou sem neutro)</option>
+            </select>
+            <div class="helper-text">
+              Dica: se tiver dúvida se tem fio neutro, deixe como "Ainda vou verificar" e confira antes da compra.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sw-protocol">Protocolo</label>
+            <select id="sw-protocol">
+              <option value="Zigbee">Zigbee 3.0 (Recomendado)</option>
+              <option value="Wi-Fi">Wi-Fi</option>
+              <option value="Matter">Matter / Thread</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sw-style">Tipo de Painel</label>
+            <select id="sw-style">
+              <option value="Touch Vidro">Touch (Painel de Vidro)</option>
+              <option value="Botão Físico">Botão Físico (Click)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sw-color">Cor do Acabamento</label>
+            <select id="sw-color">
+              <option value="Branco">Branco</option>
+              <option value="Preto">Preto</option>
+              <option value="Cinza">Cinza / Grafite</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sw-parallel">Circuito Paralelo (Three-Way)?</label>
+            <select id="sw-parallel">
+              <option value="nao">Não (interruptor simples)</option>
+              <option value="sim">Sim (acende/apaga em 2+ pontos)</option>
+            </select>
+          </div>
+
+          <div class="form-group form-full">
+            <label for="sw-notes">Observações (opcional)</label>
+            <input type="text" id="sw-notes" placeholder="Ex: Lâmpada LED 9W, conferir se azul é neutro, perto da cama..." />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="btn-delete-switch" style="display:none;" onclick="deleteCurrentSwitch()">Excluir</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button class="btn" id="btn-duplicate-switch" style="display:none;" onclick="duplicateCurrentSwitch()">Duplicar</button>
+          <button class="btn" onclick="closeModal('switch-modal')">Cancelar</button>
+          <button class="btn btn-primary" onclick="saveSwitch()">Salvar Interruptor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ENVIAR PRO PC / SINCRONIZAR -->
+  <div class="modal-backdrop" id="transfer-modal">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-header">
+        <h3>📲 Enviar Mapa do Celular para o PC (ou vice-versa)</h3>
+        <button class="modal-close" onclick="closeModal('transfer-modal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="transfer-box">
+          <h4>🚀 Opção 1: Link Mágico (Ideal no GitHub Pages)</h4>
+          <p style="font-size:12px;color:var(--text-muted);line-height:1.45;">
+            Gera um link com toda a sua casa compactada dentro dele. Mande esse link para você mesmo no WhatsApp e abra no PC!
+          </p>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-top:8px;cursor:pointer;">
+            <input type="checkbox" id="transfer-open-3d" checked onchange="refreshTransferLink()" />
+            Abrir direto no 🧊 Mapa 3D quando abrir no PC
+          </label>
+          <input type="text" id="transfer-link-input" readonly style="width:100%;margin-top:8px;padding:7px 9px;border:1px solid var(--border-strong);border-radius:8px;font-size:12px;background:#fff;" />
+          <div class="transfer-link-row">
+            <button class="btn btn-primary btn-sm" onclick="copyTransferLink()">📋 Copiar Link</button>
+            <button class="btn btn-success btn-sm" onclick="sendTransferWhatsApp()">💬 Mandar no WhatsApp</button>
+            <button class="btn btn-sm" onclick="copyTransferCode()">🔑 Copiar só o Código</button>
+          </div>
+          <div id="transfer-bg-warning" style="display:none;font-size:11px;color:var(--amber);margin-top:6px;">
+            ⚠️ A imagem de planta de fundo não vai no link (para não ficar gigante). Para levar a imagem junto, use <strong>💾 Backup (.json)</strong>.
+          </div>
+        </div>
+
+        <div class="transfer-box" style="margin-bottom:0;">
+          <h4>📥 Opção 2: Receber Mapa (Colar Link ou Código aqui)</h4>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">
+            Se copiou o código/link no celular, cole aqui no PC e clique em Carregar:
+          </p>
+          <textarea id="transfer-import-input" rows="2" placeholder="Cole aqui o link ou código gerado no celular..." style="width:100%;padding:8px;border:1px solid var(--border-strong);border-radius:8px;font-size:12px;font-family:monospace;"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end;">
+            <button class="btn btn-primary btn-sm" onclick="importFromTransferInput(true)">🧊 Carregar e Ver em 3D</button>
+            <button class="btn btn-sm" onclick="importFromTransferInput(false)">🗺️ Carregar no 2D</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:11px;color:var(--text-muted);">100% privado: seus dados não passam por nenhum servidor.</span>
+        <button class="btn" onclick="closeModal('transfer-modal')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'mapa_interruptores_casa_v1';
+
+    const ROOM_COLORS = [
+      { bg: '#dbeafe', border: '#2563eb', name: 'Azul' },
+      { bg: '#fef3c7', border: '#d97706', name: 'Âmbar' },
+      { bg: '#ede9fe', border: '#7c3aed', name: 'Roxo' },
+      { bg: '#fce7f3', border: '#db2777', name: 'Rosa' },
+      { bg: '#cffafe', border: '#0891b2', name: 'Ciano' },
+      { bg: '#dcfce7', border: '#16a34a', name: 'Verde' },
+      { bg: '#f1f5f9', border: '#475569', name: 'Cinza' },
+      { bg: '#ffedd5', border: '#ea580c', name: 'Laranja' }
+    ];
+
+    const DEFAULT_PRICES = {
+      1: 75,
+      2: 85,
+      3: 95,
+      4: 145,
+      6: 175
+    };
+
+    let state = loadState();
+    let selectedRoomId = null;
+    let selectedRoomColor = ROOM_COLORS[0];
+    let selectedGangs = 1;
+    let activeDrag = null;
+
+    function createDefaultState() {
+      return {
+        floors: [{ id: 'floor-1', name: 'Térreo', bgImage: null }],
+        activeFloorId: 'floor-1',
+        rooms: [],
+        switches: [],
+        includeHub: true,
+        hubPrice: 130,
+        customPrices: {},
+        checkedGroups: {}
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.floors || !parsed.floors.length) return createDefaultState();
+        return {
+          ...createDefaultState(),
+          ...parsed
+        };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateBadges();
+    }
+
+    function uid(prefix) {
+      return prefix + '-' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.main-view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + tab).classList.add('active');
+      if (tab === 'shopping') renderShopping();
+      if (tab === '3d') {
+        init3D();
+        rebuild3DScene();
+        setTimeout(resize3D, 40);
+      }
+    }
+
+    function updateBadges() {
+      document.getElementById('badge-total-switches').textContent = state.switches.length;
+    }
+
+    /* ================= FLOORS ================= */
+    function renderFloors() {
+      const bar = document.getElementById('floors-bar');
+      bar.innerHTML = state.floors.map(f => {
+        const active = f.id === state.activeFloorId ? 'active' : '';
+        const delBtn = state.floors.length > 1
+          ? `<span class="del-floor" onclick="event.stopPropagation(); deleteFloor('${f.id}')" title="Remover andar">✕</span>`
+          : '';
+        return `<button class="floor-pill ${active}" onclick="selectFloor('${f.id}')">${escapeHtml(f.name)}${delBtn}</button>`;
+      }).join('');
+    }
+
+    function selectFloor(floorId) {
+      state.activeFloorId = floorId;
+      selectedRoomId = null;
+      saveState();
+      renderAll();
+    }
+
+    function addFloor() {
+      const name = prompt('Nome do novo pavimento (ex: 1º Andar, Área Externa, Edícula):');
+      if (!name || !name.trim()) return;
+      const newFloor = { id: uid('floor'), name: name.trim(), bgImage: null };
+      state.floors.push(newFloor);
+      state.activeFloorId = newFloor.id;
+      saveState();
+      renderAll();
+      showToast(`Pavimento "${newFloor.name}" criado!`);
+    }
+
+    function deleteFloor(floorId) {
+      if (state.floors.length <= 1) return;
+      const floor = state.floors.find(f => f.id === floorId);
+      const roomsInFloor = state.rooms.filter(r => r.floorId === floorId);
+      if (!confirm(`Excluir "${floor.name}" e seus ${roomsInFloor.length} cômodo(s)?`)) return;
+      const roomIds = new Set(roomsInFloor.map(r => r.id));
+      state.rooms = state.rooms.filter(r => r.floorId !== floorId);
+      state.switches = state.switches.filter(s => !roomIds.has(s.roomId));
+      state.floors = state.floors.filter(f => f.id !== floorId);
+      if (state.activeFloorId === floorId) state.activeFloorId = state.floors[0].id;
+      saveState();
+      renderAll();
+    }
+
+    /* ================= ROOMS ================= */
+    function quickAddRoom(baseName, bg, border) {
+      const floorRooms = state.rooms.filter(r => r.floorId === state.activeFloorId);
+      const sameCount = floorRooms.filter(r => r.name.startsWith(baseName)).length;
+      const name = sameCount > 0 ? `${baseName} ${sameCount + 1}` : baseName;
+
+      // Smart cascading placement
+      const col = floorRooms.length % 3;
+      const row = Math.floor(floorRooms.length / 3);
+      const x = 40 + col * 290;
+      const y = 40 + row * 220;
+
+      const room = {
+        id: uid('room'),
+        floorId: state.activeFloorId,
+        name,
+        x,
+        y,
+        w: 260,
+        h: 190,
+        bg,
+        border
+      };
+      state.rooms.push(room);
+      selectedRoomId = room.id;
+      saveState();
+      renderAll();
+      toggleMobileSidebar(false);
+      showToast(`Cômodo "${name}" adicionado!`);
+    }
+
+    function openRoomModal(roomId = null) {
+      const modal = document.getElementById('room-modal');
+      const swWrap = document.getElementById('room-color-swatches');
+      const room = roomId ? state.rooms.find(r => r.id === roomId) : null;
+
+      document.getElementById('room-modal-title').textContent = room ? 'Editar Cômodo' : 'Novo Cômodo';
+      document.getElementById('room-id').value = room ? room.id : '';
+      document.getElementById('room-name').value = room ? room.name : '';
+      document.getElementById('room-w').value = room ? room.w : 260;
+      document.getElementById('room-h').value = room ? room.h : 190;
+      document.getElementById('btn-delete-room').style.display = room ? 'inline-flex' : 'none';
+
+      selectedRoomColor = room
+        ? (ROOM_COLORS.find(c => c.border === room.border) || { bg: room.bg, border: room.border })
+        : ROOM_COLORS[state.rooms.length % ROOM_COLORS.length];
+
+      swWrap.innerHTML = ROOM_COLORS.map((c, idx) => {
+        const active = c.border === selectedRoomColor.border ? 'active' : '';
+        return `<div class="swatch ${active}" style="background:${c.bg};box-shadow:inset 0 0 0 3px ${c.border};" onclick="pickRoomColor(${idx})" title="${c.name}"></div>`;
+      }).join('');
+
+      modal.classList.add('open');
+      setTimeout(() => document.getElementById('room-name').focus(), 50);
+    }
+
+    function pickRoomColor(idx) {
+      selectedRoomColor = ROOM_COLORS[idx];
+      document.querySelectorAll('#room-color-swatches .swatch').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+      });
+    }
+
+    function saveRoom() {
+      const id = document.getElementById('room-id').value;
+      const name = document.getElementById('room-name').value.trim();
+      const w = Math.max(160, parseInt(document.getElementById('room-w').value, 10) || 260);
+      const h = Math.max(120, parseInt(document.getElementById('room-h').value, 10) || 190);
+      if (!name) {
+        alert('Digite o nome do cômodo.');
+        return;
+      }
+
+      if (id) {
+        const room = state.rooms.find(r => r.id === id);
+        if (room) {
+          room.name = name;
+          room.w = w;
+          room.h = h;
+          room.bg = selectedRoomColor.bg;
+          room.border = selectedRoomColor.border;
+        }
+      } else {
+        const floorRooms = state.rooms.filter(r => r.floorId === state.activeFloorId);
+        const col = floorRooms.length % 3;
+        const row = Math.floor(floorRooms.length / 3);
+        const newRoom = {
+          id: uid('room'),
+          floorId: state.activeFloorId,
+          name,
+          x: 40 + col * 290,
+          y: 40 + row * 220,
+          w,
+          h,
+          bg: selectedRoomColor.bg,
+          border: selectedRoomColor.border
+        };
+        state.rooms.push(newRoom);
+        selectedRoomId = newRoom.id;
+      }
+
+      closeModal('room-modal');
+      saveState();
+      renderAll();
+    }
+
+    function deleteCurrentRoom() {
+      const id = document.getElementById('room-id').value;
+      if (!id) return;
+      const room = state.rooms.find(r => r.id === id);
+      const swCount = state.switches.filter(s => s.roomId === id).length;
+      if (!confirm(`Excluir "${room.name}" e seus ${swCount} interruptor(es)?`)) return;
+      state.rooms = state.rooms.filter(r => r.id !== id);
+      state.switches = state.switches.filter(s => s.roomId !== id);
+      if (selectedRoomId === id) selectedRoomId = null;
+      closeModal('room-modal');
+      saveState();
+      renderAll();
+      showToast('Cômodo removido.');
+    }
+
+    /* ================= SWITCHES ================= */
+    function openSwitchModal(roomId, switchId = null) {
+      const sw = switchId ? state.switches.find(s => s.id === switchId) : null;
+      const room = state.rooms.find(r => r.id === (sw ? sw.roomId : roomId));
+
+      document.getElementById('switch-modal-title').textContent = sw
+        ? `Editar Interruptor — ${room ? room.name : ''}`
+        : `Novo Interruptor — ${room ? room.name : ''}`;
+
+      document.getElementById('sw-id').value = sw ? sw.id : '';
+      document.getElementById('sw-room-id').value = sw ? sw.roomId : roomId;
+      document.getElementById('sw-label').value = sw ? sw.label : '';
+      document.getElementById('sw-box').value = sw ? sw.boxSize : '4x2';
+      document.getElementById('sw-outlet').value = sw ? sw.outlet : 'nenhuma';
+      document.getElementById('sw-neutral').value = sw ? sw.neutral : 'verificar';
+      document.getElementById('sw-protocol').value = sw ? sw.protocol : 'Zigbee';
+      document.getElementById('sw-style').value = sw ? sw.style : 'Touch Vidro';
+      document.getElementById('sw-color').value = sw ? sw.color : 'Branco';
+      document.getElementById('sw-parallel').value = sw ? (sw.parallel ? 'sim' : 'nao') : 'nao';
+      document.getElementById('sw-notes').value = sw ? (sw.notes || '') : '';
+
+      selectGangs(sw ? sw.gangs : 1, !!sw);
+
+      document.getElementById('btn-delete-switch').style.display = sw ? 'inline-flex' : 'none';
+      document.getElementById('btn-duplicate-switch').style.display = sw ? 'inline-flex' : 'none';
+
+      document.getElementById('switch-modal').classList.add('open');
+      setTimeout(() => document.getElementById('sw-label').focus(), 50);
+    }
+
+    function selectGangs(n, keepBox = false) {
+      selectedGangs = n;
+      document.querySelectorAll('#gang-picker .gang-opt').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.gangs, 10) === n);
+      });
+      if (!keepBox) {
+        document.getElementById('sw-box').value = n >= 4 ? '4x4' : '4x2';
+      }
+    }
+
+    function saveSwitch() {
+      const id = document.getElementById('sw-id').value;
+      const roomId = document.getElementById('sw-room-id').value;
+      const label = document.getElementById('sw-label').value.trim() || `Interruptor ${selectedGangs}T`;
+      const boxSize = document.getElementById('sw-box').value;
+      const outlet = document.getElementById('sw-outlet').value;
+      const neutral = document.getElementById('sw-neutral').value;
+      const protocol = document.getElementById('sw-protocol').value;
+      const style = document.getElementById('sw-style').value;
+      const color = document.getElementById('sw-color').value;
+      const parallel = document.getElementById('sw-parallel').value === 'sim';
+      const notes = document.getElementById('sw-notes').value.trim();
+
+      if (id) {
+        const sw = state.switches.find(s => s.id === id);
+        if (sw) {
+          Object.assign(sw, { label, gangs: selectedGangs, boxSize, outlet, neutral, protocol, style, color, parallel, notes });
+        }
+      } else {
+        const roomSwitches = state.switches.filter(s => s.roomId === roomId);
+        // Distribute switches neatly inside the room
+        const positions = [
+          [22, 26], [78, 26], [22, 74], [78, 74], [50, 26], [50, 74], [50, 50]
+        ];
+        const pos = positions[roomSwitches.length % positions.length];
+        state.switches.push({
+          id: uid('sw'),
+          roomId,
+          label,
+          gangs: selectedGangs,
+          boxSize,
+          outlet,
+          neutral,
+          protocol,
+          style,
+          color,
+          parallel,
+          notes,
+          rx: pos[0], // % relative inside room body
+          ry: pos[1]
+        });
+      }
+
+      closeModal('switch-modal');
+      saveState();
+      renderAll();
+      if (document.getElementById('view-shopping').classList.contains('active')) {
+        renderShopping();
+      }
+      if (document.getElementById('view-3d').classList.contains('active')) {
+        rebuild3DScene();
+      }
+      showToast(id ? 'Interruptor atualizado!' : 'Interruptor adicionado!');
+    }
+
+    function duplicateCurrentSwitch() {
+      const id = document.getElementById('sw-id').value;
+      const orig = state.switches.find(s => s.id === id);
+      if (!orig) return;
+      state.switches.push({
+        ...orig,
+        id: uid('sw'),
+        label: orig.label + ' (cópia)',
+        rx: Math.min(86, (orig.rx || 50) + 12),
+        ry: Math.min(84, (orig.ry || 50) + 12)
+      });
+      closeModal('switch-modal');
+      saveState();
+      renderAll();
+      showToast('Interruptor duplicado!');
+    }
+
+    function deleteCurrentSwitch() {
+      const id = document.getElementById('sw-id').value;
+      if (!id) return;
+      state.switches = state.switches.filter(s => s.id !== id);
+      closeModal('switch-modal');
+      saveState();
+      renderAll();
+      if (document.getElementById('view-shopping').classList.contains('active')) {
+        renderShopping();
+      }
+      if (document.getElementById('view-3d').classList.contains('active')) {
+        rebuild3DScene();
+        close3DInspector();
+      }
+      showToast('Interruptor excluído.');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    /* ================= RENDER MAP & SIDEBAR ================= */
+    function renderAll() {
+      renderFloors();
+      renderSidebarRooms();
+      renderCanvas();
+      updateBadges();
+    }
+
+    function renderSidebarRooms() {
+      const floorRooms = state.rooms.filter(r => r.floorId === state.activeFloorId);
+      document.getElementById('room-count-floor').textContent = floorRooms.length;
+      const container = document.getElementById('sidebar-room-list');
+
+      if (!floorRooms.length) {
+        container.innerHTML = `<p style="font-size:12px;color:var(--text-muted);text-align:center;padding:14px 4px;">Nenhum cômodo neste andar ainda. Use os botões acima para adicionar!</p>`;
+        return;
+      }
+
+      container.innerHTML = floorRooms.map(room => {
+        const sws = state.switches.filter(s => s.roomId === room.id);
+        const totalGangs = sws.reduce((acc, s) => acc + s.gangs, 0);
+        const selected = room.id === selectedRoomId ? 'selected' : '';
+        return `
+          <div class="room-list-item ${selected}" onclick="focusRoom('${room.id}')">
+            <div class="room-list-head">
+              <div class="room-list-name">
+                <span class="room-color-dot" style="background:${room.border}"></span>
+                ${escapeHtml(room.name)}
+              </div>
+              <button class="btn btn-sm" style="padding:2px 7px;font-size:11px;" onclick="event.stopPropagation(); openSwitchModal('${room.id}')">+ Interruptor</button>
+            </div>
+            <div class="room-list-meta">
+              <span>${sws.length} interruptor(es) • ${totalGangs} tecla(s)</span>
+              <span style="color:var(--primary);font-weight:600;" onclick="event.stopPropagation(); openRoomModal('${room.id}')">Editar</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function focusRoom(roomId) {
+      selectedRoomId = roomId;
+      renderSidebarRooms();
+      renderCanvas();
+      toggleMobileSidebar(false);
+      const el = document.querySelector(`.room-box[data-room-id="${roomId}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }
+
+    function renderCanvas() {
+      const board = document.getElementById('canvas-board');
+      const floor = state.floors.find(f => f.id === state.activeFloorId);
+      const floorRooms = state.rooms.filter(r => r.floorId === state.activeFloorId);
+
+      // Background image
+      const bgImg = document.getElementById('bg-floorplan-img');
+      const btnClearBg = document.getElementById('btn-clear-bg');
+      if (floor && floor.bgImage) {
+        bgImg.src = floor.bgImage;
+        bgImg.style.display = 'block';
+        btnClearBg.style.display = 'inline-flex';
+      } else {
+        bgImg.style.display = 'none';
+        btnClearBg.style.display = 'none';
+      }
+
+      // Empty state
+      document.getElementById('canvas-empty').style.display = floorRooms.length === 0 ? 'block' : 'none';
+
+      // Remove existing room boxes
+      board.querySelectorAll('.room-box').forEach(el => el.remove());
+
+      floorRooms.forEach(room => {
+        const roomSws = state.switches.filter(s => s.roomId === room.id);
+        const box = document.createElement('div');
+        box.className = 'room-box' + (room.id === selectedRoomId ? ' selected' : '');
+        box.dataset.roomId = room.id;
+        box.style.left = room.x + 'px';
+        box.style.top = room.y + 'px';
+        box.style.width = room.w + 'px';
+        box.style.height = room.h + 'px';
+        box.style.borderColor = room.border;
+        box.style.background = hexToRgba(room.bg, 0.72);
+
+        box.innerHTML = `
+          <div class="room-header" style="background:${hexToRgba(room.bg, 0.95)};">
+            <span class="room-title" title="${escapeHtml(room.name)}">${escapeHtml(room.name)}</span>
+            <div class="room-header-actions">
+              <button class="icon-mini-btn" title="Adicionar Interruptor" onclick="event.stopPropagation(); openSwitchModal('${room.id}')">+</button>
+              <button class="icon-mini-btn" title="Editar Cômodo" onclick="event.stopPropagation(); openRoomModal('${room.id}')">✎</button>
+            </div>
+          </div>
+          <div class="room-body">
+            ${roomSws.length === 0 ? `<div class="room-empty-hint">Clique em <strong>+</strong> para<br>adicionar interruptores</div>` : ''}
+          </div>
+          <div class="resize-handle" title="Arraste para redimensionar">◢</div>
+        `;
+
+        // Select room on click/tap
+        box.addEventListener('pointerdown', () => {
+          if (selectedRoomId !== room.id) {
+            selectedRoomId = room.id;
+            document.querySelectorAll('.room-box').forEach(b => b.classList.toggle('selected', b.dataset.roomId === room.id));
+            renderSidebarRooms();
+          }
+        });
+
+        // Drag room by header (mouse + touch)
+        const header = box.querySelector('.room-header');
+        header.addEventListener('pointerdown', e => {
+          if (e.target.closest('button')) return;
+          e.preventDefault();
+          activeDrag = {
+            type: 'room-move',
+            roomId: room.id,
+            el: box,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: room.x,
+            origY: room.y
+          };
+        });
+
+        // Resize room (mouse + touch)
+        const handle = box.querySelector('.resize-handle');
+        handle.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          e.preventDefault();
+          activeDrag = {
+            type: 'room-resize',
+            roomId: room.id,
+            el: box,
+            startX: e.clientX,
+            startY: e.clientY,
+            origW: room.w,
+            origH: room.h
+          };
+        });
+
+        // Add switches inside room body
+        const body = box.querySelector('.room-body');
+        roomSws.forEach(sw => {
+          const node = document.createElement('div');
+          const finishClass = sw.color === 'Preto' ? 'finish-preto' : sw.color === 'Cinza' ? 'finish-cinza' : '';
+          node.className = `switch-node neutral-${sw.neutral} ${finishClass}`;
+          node.style.left = (sw.rx ?? 50) + '%';
+          node.style.top = (sw.ry ?? 50) + '%';
+          node.title = `${sw.label} (${sw.gangs} tecla(s), ${sw.boxSize}, ${neutralLabel(sw.neutral)}) — Clique para editar ou arraste`;
+
+          const gangIcons = Array.from({ length: Math.min(sw.gangs, 6) }).map(() => `<span class="gang-key"></span>`).join('');
+          const badges = [];
+          if (sw.boxSize === '4x4') badges.push(`<span class="mini-tag blue">4x4</span>`);
+          if (sw.parallel) badges.push(`<span class="mini-tag purple">3-Way</span>`);
+          if (sw.outlet && sw.outlet !== 'nenhuma') badges.push(`<span class="mini-tag amber">+Tom</span>`);
+          if (sw.neutral === 'com') badges.push(`<span class="mini-tag green">N✓</span>`);
+          else if (sw.neutral === 'sem') badges.push(`<span class="mini-tag amber">S/N</span>`);
+          else if (sw.neutral === 'verificar') badges.push(`<span class="mini-tag">?N</span>`);
+
+          node.innerHTML = `
+            <div class="switch-top">
+              <div class="switch-gangs">${gangIcons}</div>
+              <span class="switch-count">${sw.gangs}T</span>
+            </div>
+            <div class="switch-label">${escapeHtml(sw.label)}</div>
+            <div class="switch-badges">${badges.join('')}</div>
+          `;
+
+          node.addEventListener('pointerdown', e => {
+            e.stopPropagation();
+            e.preventDefault();
+            const rect = body.getBoundingClientRect();
+            activeDrag = {
+              type: 'switch-move',
+              switchId: sw.id,
+              el: node,
+              bodyRect: rect,
+              startX: e.clientX,
+              startY: e.clientY,
+              origRx: sw.rx ?? 50,
+              origRy: sw.ry ?? 50,
+              moved: false
+            };
+          });
+
+          body.appendChild(node);
+        });
+
+        board.appendChild(box);
+      });
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('map-sidebar');
+      if (sb) sb.classList.toggle('mobile-open', open);
+    }
+
+    // Global Pointer Move / Up for Drag & Resize (Desktop + Mobile Touch)
+    window.addEventListener('pointermove', e => {
+      if (!activeDrag) return;
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+
+      if (activeDrag.type === 'room-move') {
+        const nx = Math.max(12, Math.round((activeDrag.origX + dx) / 12) * 12);
+        const ny = Math.max(12, Math.round((activeDrag.origY + dy) / 12) * 12);
+        activeDrag.el.style.left = nx + 'px';
+        activeDrag.el.style.top = ny + 'px';
+        const room = state.rooms.find(r => r.id === activeDrag.roomId);
+        if (room) { room.x = nx; room.y = ny; }
+      } else if (activeDrag.type === 'room-resize') {
+        const nw = Math.max(160, Math.round((activeDrag.origW + dx) / 12) * 12);
+        const nh = Math.max(120, Math.round((activeDrag.origH + dy) / 12) * 12);
+        activeDrag.el.style.width = nw + 'px';
+        activeDrag.el.style.height = nh + 'px';
+        const room = state.rooms.find(r => r.id === activeDrag.roomId);
+        if (room) { room.w = nw; room.h = nh; }
+      } else if (activeDrag.type === 'switch-move') {
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) activeDrag.moved = true;
+        if (!activeDrag.moved) return;
+        const pctX = activeDrag.origRx + (dx / activeDrag.bodyRect.width) * 100;
+        const pctY = activeDrag.origRy + (dy / activeDrag.bodyRect.height) * 100;
+        const rx = Math.max(10, Math.min(90, Math.round(pctX)));
+        const ry = Math.max(14, Math.min(86, Math.round(pctY)));
+        activeDrag.el.style.left = rx + '%';
+        activeDrag.el.style.top = ry + '%';
+        const sw = state.switches.find(s => s.id === activeDrag.switchId);
+        if (sw) { sw.rx = rx; sw.ry = ry; }
+      }
+    });
+
+    function finishActiveDrag() {
+      if (!activeDrag) return;
+      const drag = activeDrag;
+      activeDrag = null;
+      if (drag.type === 'switch-move' && !drag.moved) {
+        const sw = state.switches.find(s => s.id === drag.switchId);
+        if (sw) openSwitchModal(sw.roomId, sw.id);
+      } else {
+        saveState();
+      }
+    }
+    window.addEventListener('pointerup', finishActiveDrag);
+    window.addEventListener('pointercancel', finishActiveDrag);
+
+    /* ================= SHOPPING LIST ================= */
+    function getGroupKey(sw) {
+      return [sw.protocol, sw.gangs, sw.boxSize, sw.outlet, sw.style, sw.color, sw.neutral].join('|');
+    }
+
+    function getDefaultUnitPrice(sw) {
+      let base = DEFAULT_PRICES[sw.gangs] || 95;
+      if (sw.outlet && sw.outlet !== 'nenhuma') base += 25;
+      if (sw.neutral === 'sem' || sw.neutral === 'hibrido') base += 10;
+      if (sw.protocol === 'Matter') base += 35;
+      return base;
+    }
+
+    function buildShoppingGroups() {
+      const map = new Map();
+      state.switches.forEach(sw => {
+        const key = getGroupKey(sw);
+        const room = state.rooms.find(r => r.id === sw.roomId);
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            sample: sw,
+            qty: 0,
+            rooms: new Set(),
+            unitPrice: state.customPrices[key] ?? getDefaultUnitPrice(sw)
+          });
+        }
+        const g = map.get(key);
+        g.qty += 1;
+        if (room) g.rooms.add(room.name);
+      });
+      return Array.from(map.values()).sort((a, b) => a.sample.gangs - b.sample.gangs);
+    }
+
+    function renderShopping() {
+      const groups = buildShoppingGroups();
+      const totalSwitches = state.switches.length;
+      const totalGangs = state.switches.reduce((acc, s) => acc + s.gangs, 0);
+      const zigbeeCount = state.switches.filter(s => s.protocol === 'Zigbee').length;
+      const repeatersCount = state.switches.filter(s => s.protocol === 'Zigbee' && s.neutral === 'com').length;
+      const verifyCount = state.switches.filter(s => s.neutral === 'verificar').length;
+      const parallelCount = state.switches.filter(s => s.parallel).length;
+      const outletCount = state.switches.filter(s => s.outlet && s.outlet !== 'nenhuma').length;
+
+      let totalCost = groups.reduce((acc, g) => acc + g.qty * g.unitPrice, 0);
+      const showHub = state.includeHub && zigbeeCount > 0;
+      if (showHub) totalCost += (Number(state.hubPrice) || 0);
+
+      document.getElementById('include-hub-checkbox').checked = state.includeHub;
+
+      // Stats
+      document.getElementById('shopping-stats').innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Total de Interruptores</div>
+          <div class="stat-value">${totalSwitches}</div>
+          <div class="stat-sub">${totalGangs} teclas/circuitos em ${state.rooms.length} cômodo(s)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Estimativa Total</div>
+          <div class="stat-value" style="color:var(--primary);">${formatBRL(totalCost)}</div>
+          <div class="stat-sub">${showHub ? 'Inclui 1x Hub Zigbee' : 'Preços editáveis na tabela abaixo'}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Malha Zigbee (Repetidores)</div>
+          <div class="stat-value" style="color:${repeatersCount > 0 ? 'var(--green)' : 'var(--amber)'};">${repeatersCount}</div>
+          <div class="stat-sub">Interruptores Zigbee Com Neutro</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pendências de Fiação</div>
+          <div class="stat-value" style="color:${verifyCount > 0 ? 'var(--amber)' : 'var(--green)'};">${verifyCount}</div>
+          <div class="stat-sub">${verifyCount > 0 ? 'Caixinhas para conferir neutro' : 'Tudo conferido!'}</div>
+        </div>
+      `;
+
+      // Smart Alerts
+      const alerts = [];
+      if (verifyCount > 0) {
+        alerts.push(`<div class="alert-box alert-amber"><span>⚠️</span><div><strong>Fiação pendente:</strong> Você tem <strong>${verifyCount} interruptor(es)</strong> marcados como "A verificar". Confira se há fio neutro nessas caixinhas antes de comprar (ou mude para <em>Sem Neutro / Híbrido</em>).</div></div>`);
+      }
+      if (zigbeeCount > 0 && repeatersCount === 0) {
+        alerts.push(`<div class="alert-box alert-blue"><span>📡</span><div><strong>Dica de sinal Zigbee:</strong> Nenhum interruptor foi marcado como <em>Com Neutro</em> ainda. Interruptores sem neutro não repetem sinal Zigbee — se a casa for grande, vale ter pelo menos 2 ou 3 pontos com neutro (ou tomadas inteligentes Zigbee) no meio da casa para fortalecer a rede Mesh.</div></div>`);
+      }
+      if (parallelCount > 0) {
+        alerts.push(`<div class="alert-box alert-purple"><span>🔁</span><div><strong>Circuitos Paralelos (3-Way):</strong> Você marcou <strong>${parallelCount} ponto(s)</strong> como paralelo. Lembre-se de cadastrar <strong>todos os espelhos</strong> (ex: porta + cabeceira) no mapa para que a quantidade na lista fique certa — no Zigbee eles funcionam juntos via Associação Multi-Control!</div></div>`);
+      }
+      if (outletCount > 0) {
+        alerts.push(`<div class="alert-box alert-amber"><span>🔌</span><div><strong>Pontos com Tomada junto:</strong> Você tem <strong>${outletCount} caixinha(s)</strong> com tomada integrada. Confirme se vai comprar interruptor inteligente com tomada embutida (10A/20A) ou usar um mini módulo Zigbee atrás do seu espelho atual.</div></div>`);
+      }
+      document.getElementById('shopping-alerts').innerHTML = alerts.join('');
+
+      // Grouped Table
+      const tbody = document.getElementById('shopping-table-body');
+      if (groups.length === 0 && !showHub) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text-muted);">Nenhum interruptor cadastrado ainda. Volte para o <strong>Mapa da Casa</strong> e adicione seus cômodos e interruptores!</td></tr>`;
+      } else {
+        let rows = groups.map(g => {
+          const s = g.sample;
+          const checked = state.checkedGroups[g.key] ? 'checked' : '';
+          const outletText = s.outlet && s.outlet !== 'nenhuma' ? ` + Tomada (${s.outlet})` : '';
+          const title = `Interruptor ${s.protocol} ${s.gangs} ${s.gangs === 1 ? 'Tecla' : 'Teclas'}${outletText}`;
+          const sub = `Caixa ${s.boxSize} • ${s.style} • ${s.color}`;
+          const subTotal = g.qty * g.unitPrice;
+
+          return `
+            <tr style="${checked ? 'opacity:0.55;text-decoration:line-through;' : ''}">
+              <td><input type="checkbox" ${checked} onchange="toggleGroupChecked('${escapeAttr(g.key)}', this.checked)" /></td>
+              <td><strong style="font-size:15px;">${g.qty}x</strong></td>
+              <td>
+                <div style="font-weight:700;">${escapeHtml(title)}</div>
+                <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(sub)}</div>
+              </td>
+              <td>${neutralBadgeHtml(s.neutral)}</td>
+              <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(Array.from(g.rooms).join(', '))}</td>
+              <td>
+                <input type="number" class="price-input" min="0" step="5" value="${g.unitPrice}"
+                  onchange="updateGroupPrice('${escapeAttr(g.key)}', this.value)" />
+              </td>
+              <td><strong>${formatBRL(subTotal)}</strong></td>
+            </tr>
+          `;
+        }).join('');
+
+        if (showHub) {
+          const hubChecked = state.checkedGroups['__HUB__'] ? 'checked' : '';
+          rows += `
+            <tr style="background:#fafaff;${hubChecked ? 'opacity:0.55;text-decoration:line-through;' : ''}">
+              <td><input type="checkbox" ${hubChecked} onchange="toggleGroupChecked('__HUB__', this.checked)" /></td>
+              <td><strong style="font-size:15px;">1x</strong></td>
+              <td>
+                <div style="font-weight:700;">Hub Gateway Zigbee 3.0 (Cabo de Rede RJ45)</div>
+                <div style="font-size:12px;color:var(--text-muted);">Obrigatório para conectar os ${zigbeeCount} interruptores Zigbee ao app / Alexa / Google</div>
+              </td>
+              <td><span class="pill pill-purple">Central Zigbee</span></td>
+              <td style="font-size:12px;color:var(--text-muted);">Perto do roteador</td>
+              <td>
+                <input type="number" class="price-input" min="0" step="5" value="${state.hubPrice}"
+                  onchange="updateHubPrice(this.value)" />
+              </td>
+              <td><strong>${formatBRL(state.hubPrice)}</strong></td>
+            </tr>
+          `;
+        }
+
+        rows += `
+          <tr style="background:var(--surface-alt);">
+            <td colspan="6" style="text-align:right;font-weight:800;font-size:14px;">TOTAL ESTIMADO</td>
+            <td style="font-weight:800;font-size:16px;color:var(--primary);">${formatBRL(totalCost)}</td>
+          </tr>
+        `;
+        tbody.innerHTML = rows;
+      }
+
+      // Detailed per-room table
+      const detailBody = document.getElementById('detail-table-body');
+      if (state.switches.length === 0) {
+        detailBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted);">Nenhum ponto cadastrado.</td></tr>`;
+      } else {
+        const sorted = [...state.switches].sort((a, b) => {
+          const ra = state.rooms.find(r => r.id === a.roomId)?.name || '';
+          const rb = state.rooms.find(r => r.id === b.roomId)?.name || '';
+          return ra.localeCompare(rb);
+        });
+        detailBody.innerHTML = sorted.map(sw => {
+          const room = state.rooms.find(r => r.id === sw.roomId);
+          const floor = room ? state.floors.find(f => f.id === room.floorId) : null;
+          const extras = [];
+          if (sw.parallel) extras.push(`<span class="pill pill-purple">Paralelo</span>`);
+          if (sw.outlet && sw.outlet !== 'nenhuma') extras.push(`<span class="pill pill-amber">+Tomada ${sw.outlet}</span>`);
+          extras.push(`<span class="pill pill-slate">${sw.color}</span>`);
+          return `
+            <tr style="cursor:pointer;" onclick="openSwitchModal('${sw.roomId}', '${sw.id}')">
+              <td>
+                <strong>${escapeHtml(room ? room.name : '—')}</strong>
+                <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(floor ? floor.name : '')}</div>
+              </td>
+              <td><strong>${escapeHtml(sw.label)}</strong></td>
+              <td>${sw.gangs} Tecla(s) • ${sw.boxSize} • ${sw.protocol}</td>
+              <td>${neutralBadgeHtml(sw.neutral)}</td>
+              <td>${extras.join(' ')}</td>
+              <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(sw.notes || '—')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function updateGroupPrice(key, val) {
+      state.customPrices[key] = Math.max(0, Number(val) || 0);
+      saveState();
+      renderShopping();
+    }
+
+    function updateHubPrice(val) {
+      state.hubPrice = Math.max(0, Number(val) || 0);
+      saveState();
+      renderShopping();
+    }
+
+    function toggleIncludeHub(val) {
+      state.includeHub = val;
+      saveState();
+      renderShopping();
+    }
+
+    function toggleGroupChecked(key, val) {
+      state.checkedGroups[key] = val;
+      saveState();
+      renderShopping();
+    }
+
+    /* ================= EXPORT / IMPORT / HELPERS ================= */
+    function copyShoppingList() {
+      const groups = buildShoppingGroups();
+      if (!groups.length) {
+        showToast('Adicione pelo menos 1 interruptor antes de copiar!');
+        return;
+      }
+      const zigbeeCount = state.switches.filter(s => s.protocol === 'Zigbee').length;
+      const showHub = state.includeHub && zigbeeCount > 0;
+      let total = 0;
+
+      const lines = [
+        '💡 *LISTA DE COMPRAS — AUTOMAÇÃO DE INTERRUPTORES*',
+        `Total: ${state.switches.length} interruptores em ${state.rooms.length} cômodo(s)`,
+        ''
+      ];
+
+      groups.forEach(g => {
+        const s = g.sample;
+        const outletText = s.outlet && s.outlet !== 'nenhuma' ? ` + Tomada ${s.outlet}` : '';
+        const sub = g.qty * g.unitPrice;
+        total += sub;
+        lines.push(`• *${g.qty}x* Interruptor ${s.protocol} ${s.gangs} ${s.gangs === 1 ? 'Tecla' : 'Teclas'}${outletText} (${s.boxSize}, ${s.style}, ${s.color}) — _${neutralLabel(s.neutral)}_ [${Array.from(g.rooms).join(', ')}] ≈ ${formatBRL(sub)}`);
+      });
+
+      if (showHub) {
+        total += Number(state.hubPrice) || 0;
+        lines.push(`• *1x* Hub Gateway Zigbee 3.0 (RJ45) ≈ ${formatBRL(state.hubPrice)}`);
+      }
+
+      lines.push('');
+      lines.push(`💰 *Total estimado:* ${formatBRL(total)}`);
+
+      const verifyCount = state.switches.filter(s => s.neutral === 'verificar').length;
+      if (verifyCount > 0) {
+        lines.push(`⚠️ Atenção: ${verifyCount} interruptor(es) ainda marcados para verificar se tem fio neutro.`);
+      }
+
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        showToast('Lista copiada! Pode colar no WhatsApp 📋');
+      }).catch(() => {
+        prompt('Copie a lista abaixo:', lines.join('\n'));
+      });
+    }
+
+    function exportCSV() {
+      const headers = ['Andar', 'Comodo', 'Ponto', 'Teclas', 'Caixa', 'Tomada', 'Protocolo', 'Fiacao_Neutro', 'Painel', 'Cor', 'Paralelo', 'Observacoes'];
+      const rows = state.switches.map(sw => {
+        const room = state.rooms.find(r => r.id === sw.roomId);
+        const floor = room ? state.floors.find(f => f.id === room.floorId) : null;
+        return [
+          floor ? floor.name : '',
+          room ? room.name : '',
+          sw.label,
+          sw.gangs,
+          sw.boxSize,
+          sw.outlet,
+          sw.protocol,
+          neutralLabel(sw.neutral),
+          sw.style,
+          sw.color,
+          sw.parallel ? 'Sim' : 'Nao',
+          sw.notes || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';');
+      });
+
+      const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      downloadFile(csv, 'mapa-interruptores.csv', 'text/csv;charset=utf-8;');
+      showToast('Arquivo CSV exportado!');
+    }
+
+    function exportJSON() {
+      const json = JSON.stringify(state, null, 2);
+      downloadFile(json, 'backup-mapa-interruptores.json', 'application/json');
+      showToast('Backup salvo com sucesso!');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data.floors || !data.rooms || !data.switches) throw new Error('Formato inválido');
+          state = { ...createDefaultState(), ...data };
+          saveState();
+          renderAll();
+          if (document.getElementById('view-shopping').classList.contains('active')) renderShopping();
+          showToast('Backup carregado com sucesso!');
+        } catch (err) {
+          alert('Não foi possível abrir o arquivo: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function uploadBackgroundImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const floor = state.floors.find(f => f.id === state.activeFloorId);
+        if (floor) {
+          floor.bgImage = e.target.result;
+          saveState();
+          renderCanvas();
+          showToast('Planta de fundo adicionada!');
+        }
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function clearBackgroundImage() {
+      const floor = state.floors.find(f => f.id === state.activeFloorId);
+      if (floor) {
+        floor.bgImage = null;
+        saveState();
+        renderCanvas();
+      }
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadExampleHouse() {
+      if (state.rooms.length > 0 && !confirm('Substituir o mapa atual por uma casa exemplo para testar?')) return;
+      const f1 = 'floor-1';
+      state = createDefaultState();
+      state.floors = [{ id: f1, name: 'Térreo', bgImage: null }];
+      state.activeFloorId = f1;
+
+      const rooms = [
+        { id: 'r-sala', floorId: f1, name: 'Sala de Estar', x: 36, y: 36, w: 324, h: 228, bg: '#dbeafe', border: '#2563eb' },
+        { id: 'r-coz', floorId: f1, name: 'Cozinha', x: 372, y: 36, w: 264, h: 228, bg: '#fef3c7', border: '#d97706' },
+        { id: 'r-corredor', floorId: f1, name: 'Corredor', x: 36, y: 276, w: 600, h: 120, bg: '#f1f5f9', border: '#475569' },
+        { id: 'r-suite', floorId: f1, name: 'Suíte Casal', x: 36, y: 408, w: 288, h: 216, bg: '#fce7f3', border: '#db2777' },
+        { id: 'r-banho', floorId: f1, name: 'Banheiro Social', x: 336, y: 408, w: 180, h: 216, bg: '#cffafe', border: '#0891b2' },
+        { id: 'r-quarto2', floorId: f1, name: 'Quarto / Escritório', x: 528, y: 408, w: 252, h: 216, bg: '#ede9fe', border: '#7c3aed' }
+      ];
+
+      const switches = [
+        { id: 's1', roomId: 'r-sala', label: 'Entrada (Lustre + Spots + Sanca)', gangs: 3, boxSize: '4x2', outlet: 'nenhuma', neutral: 'com', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: true, notes: 'Paralelo com corredor', rx: 24, ry: 30 },
+        { id: 's2', roomId: 'r-sala', label: 'Parede TV (Fita LED)', gangs: 1, boxSize: '4x2', outlet: '1x10A', neutral: 'verificar', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: false, notes: 'Tem tomada embaixo', rx: 76, ry: 72 },
+        { id: 's3', roomId: 'r-coz', label: 'Teto + Bancada', gangs: 2, boxSize: '4x2', outlet: 'nenhuma', neutral: 'com', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: false, notes: 'Fio azul confirmado', rx: 28, ry: 50 },
+        { id: 's4', roomId: 'r-corredor', label: 'Corredor (ponta sala)', gangs: 2, boxSize: '4x2', outlet: 'nenhuma', neutral: 'com', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: true, notes: 'Repetidor central Zigbee', rx: 20, ry: 50 },
+        { id: 's5', roomId: 'r-corredor', label: 'Corredor (ponta quartos)', gangs: 1, boxSize: '4x2', outlet: 'nenhuma', neutral: 'sem', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: true, notes: 'Associação Multi-Control', rx: 82, ry: 50 },
+        { id: 's6', roomId: 'r-suite', label: 'Porta (Geral + Cortineiro)', gangs: 2, boxSize: '4x2', outlet: 'nenhuma', neutral: 'verificar', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: true, notes: 'Conferir se tem neutro', rx: 24, ry: 28 },
+        { id: 's7', roomId: 'r-suite', label: 'Cabeceira (Paralelo + Abajur)', gangs: 2, boxSize: '4x2', outlet: '1x10A', neutral: 'verificar', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: true, notes: '', rx: 75, ry: 70 },
+        { id: 's8', roomId: 'r-banho', label: 'Teto + Espelho', gangs: 2, boxSize: '4x2', outlet: 'nenhuma', neutral: 'sem', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: false, notes: '', rx: 50, ry: 50 },
+        { id: 's9', roomId: 'r-quarto2', label: 'Luz Principal', gangs: 1, boxSize: '4x2', outlet: 'nenhuma', neutral: 'verificar', protocol: 'Zigbee', style: 'Touch Vidro', color: 'Branco', parallel: false, notes: '', rx: 32, ry: 40 }
+      ];
+
+      state.rooms = rooms;
+      state.switches = switches;
+      saveState();
+      renderAll();
+      showToast('Casa exemplo carregada! Edite ou clique em "Lista de Compras".');
+    }
+
+    function resetAll() {
+      if (!confirm('Apagar todos os cômodos e interruptores para começar do zero?')) return;
+      state = createDefaultState();
+      selectedRoomId = null;
+      saveState();
+      renderAll();
+      showToast('Mapa limpo.');
+    }
+
+    function neutralLabel(n) {
+      return {
+        com: 'Com Neutro (Repetidor)',
+        sem: 'Sem Neutro',
+        hibrido: 'Híbrido (Com/Sem Neutro)',
+        verificar: 'A Verificar'
+      }[n] || n;
+    }
+
+    function neutralBadgeHtml(n) {
+      const map = {
+        com: '<span class="pill pill-green">🟢 Com Neutro</span>',
+        sem: '<span class="pill pill-amber">🟠 Sem Neutro</span>',
+        hibrido: '<span class="pill pill-blue">🔵 Híbrido</span>',
+        verificar: '<span class="pill pill-slate">❓ A Verificar</span>'
+      };
+      return map[n] || n;
+    }
+
+    function formatBRL(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\\'");
+    }
+
+    function hexToRgba(hex, alpha) {
+      const h = hex.replace('#', '');
+      const r = parseInt(h.substring(0, 2), 16);
+      const g = parseInt(h.substring(2, 4), 16);
+      const b = parseInt(h.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // Close modals on backdrop click or ESC
+    document.querySelectorAll('.modal-backdrop').forEach(bd => {
+      bd.addEventListener('click', e => {
+        if (e.target === bd) bd.classList.remove('open');
+      });
+    });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+    });
+
+    /* ================= 3D VIEWER (THREE.JS) ================= */
+    const viewer3D = {
+      initialized: false,
+      scene: null,
+      camera: null,
+      renderer: null,
+      houseGroup: null,
+      meshGroup: null,
+      raycaster: null,
+      interactiveSwitches: [],
+      roomLightsMap: new Map(), // roomId -> { pointLight, bulbMat, glowMat, on }
+      selectedSwitchId: null,
+      wallHeightMode: 1, // 0=Baixas(0.95), 1=Médias(1.75), 2=Altas(2.55)
+      allLightsOn: true,
+      showZigbeeMesh: true,
+      autoSpin: false,
+      // Smooth spherical orbit state
+      spherical: { theta: Math.PI * 0.25, phi: Math.PI * 0.34, radius: 18 },
+      targetSpherical: { theta: Math.PI * 0.25, phi: Math.PI * 0.34, radius: 18 },
+      targetLook: { x: 0, y: 0.8, z: 0 },
+      currentLook: { x: 0, y: 0.8, z: 0 },
+      pointers: new Map(),
+      lastPinchDist: null,
+      dragMode: null, // 'orbit' | 'pan'
+      dragStart: { x: 0, y: 0 },
+      dragMoved: false,
+      animId: null
+    };
+
+    const WALL_HEIGHTS = [
+      { h: 0.95, label: 'Baixas' },
+      { h: 1.75, label: 'Médias' },
+      { h: 2.55, label: 'Altas' }
+    ];
+
+    function init3D() {
+      if (viewer3D.initialized) return;
+      const wrap = document.getElementById('canvas-3d-wrap');
+
+      if (typeof THREE === 'undefined') {
+        document.getElementById('hud-3d-empty').innerHTML = `
+          <h3>Modo 3D precisa de internet na 1ª carga 🌐</h3>
+          <p>O motor 3D (Three.js) carrega automaticamente pelo GitHub Pages ou com internet ativa. O Mapa 2D e a Lista de Compras continuam funcionando 100% offline!</p>
+          <button class="btn btn-primary" onclick="switchTab('map')">🗺️ Voltar ao Mapa 2D</button>
+        `;
+        document.getElementById('hud-3d-empty').style.display = 'block';
+        return;
+      }
+
+      viewer3D.scene = new THREE.Scene();
+      viewer3D.camera = new THREE.PerspectiveCamera(45, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 200);
+      viewer3D.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      viewer3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      viewer3D.renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+      viewer3D.renderer.shadowMap.enabled = true;
+      viewer3D.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      wrap.insertBefore(viewer3D.renderer.domElement, wrap.firstChild);
+
+      viewer3D.raycaster = new THREE.Raycaster();
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0xdbeafe, 0.72);
+      viewer3D.scene.add(ambient);
+
+      const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.55);
+      viewer3D.scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight.position.set(14, 24, 16);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      viewer3D.scene.add(dirLight);
+
+      // Subtle architectural floor grid
+      const grid = new THREE.GridHelper(48, 48, 0x334155, 0x1e293b);
+      grid.position.y = -0.02;
+      viewer3D.scene.add(grid);
+
+      viewer3D.houseGroup = new THREE.Group();
+      viewer3D.meshGroup = new THREE.Group();
+      viewer3D.scene.add(viewer3D.houseGroup);
+      viewer3D.scene.add(viewer3D.meshGroup);
+
+      bind3DControls(viewer3D.renderer.domElement);
+      window.addEventListener('resize', resize3D);
+      document.addEventListener('fullscreenchange', () => setTimeout(resize3D, 80));
+
+      viewer3D.initialized = true;
+      animate3D();
+    }
+
+    function bind3DControls(dom) {
+      dom.addEventListener('contextmenu', e => e.preventDefault());
+
+      dom.addEventListener('pointerdown', e => {
+        dom.setPointerCapture(e.pointerId);
+        viewer3D.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (viewer3D.pointers.size === 1) {
+          viewer3D.dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+          viewer3D.dragStart = { x: e.clientX, y: e.clientY };
+          viewer3D.dragMoved = false;
+        } else if (viewer3D.pointers.size === 2) {
+          const pts = Array.from(viewer3D.pointers.values());
+          viewer3D.lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+
+      dom.addEventListener('pointermove', e => {
+        if (!viewer3D.pointers.has(e.pointerId)) return;
+        const prev = viewer3D.pointers.get(e.pointerId);
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        viewer3D.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (viewer3D.pointers.size === 2) {
+          const pts = Array.from(viewer3D.pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (viewer3D.lastPinchDist != null) {
+            const delta = viewer3D.lastPinchDist - dist;
+            viewer3D.targetSpherical.radius = Math.max(5, Math.min(48, viewer3D.targetSpherical.radius + delta * 0.04));
+          }
+          viewer3D.lastPinchDist = dist;
+          viewer3D.dragMoved = true;
+          return;
+        }
+
+        if (Math.hypot(e.clientX - viewer3D.dragStart.x, e.clientY - viewer3D.dragStart.y) > 5) {
+          viewer3D.dragMoved = true;
+        }
+
+        if (viewer3D.dragMode === 'orbit') {
+          viewer3D.targetSpherical.theta -= dx * 0.008;
+          viewer3D.targetSpherical.phi = Math.max(0.18, Math.min(Math.PI * 0.47, viewer3D.targetSpherical.phi - dy * 0.008));
+        } else if (viewer3D.dragMode === 'pan') {
+          const panSpeed = viewer3D.targetSpherical.radius * 0.0018;
+          const sinT = Math.sin(viewer3D.spherical.theta);
+          const cosT = Math.cos(viewer3D.spherical.theta);
+          viewer3D.targetLook.x -= (dx * cosT - dy * sinT) * panSpeed;
+          viewer3D.targetLook.z -= (-dx * sinT - dy * cosT) * panSpeed;
+        }
+      });
+
+      const endPtr = e => {
+        const wasClick = viewer3D.pointers.size === 1 && !viewer3D.dragMoved && e.type === 'pointerup';
+        viewer3D.pointers.delete(e.pointerId);
+        if (viewer3D.pointers.size < 2) viewer3D.lastPinchDist = null;
+        if (wasClick) handle3DClick(e);
+      };
+      dom.addEventListener('pointerup', endPtr);
+      dom.addEventListener('pointercancel', endPtr);
+
+      dom.addEventListener('wheel', e => {
+        e.preventDefault();
+        viewer3D.targetSpherical.radius = Math.max(5, Math.min(48, viewer3D.targetSpherical.radius + e.deltaY * 0.012));
+      }, { passive: false });
+
+      dom.addEventListener('dblclick', () => set3DCameraPreset('iso'));
+    }
+
+    function resize3D() {
+      if (!viewer3D.initialized) return;
+      const wrap = document.getElementById('canvas-3d-wrap');
+      const w = wrap.clientWidth;
+      const h = Math.max(1, wrap.clientHeight);
+      viewer3D.camera.aspect = w / h;
+      viewer3D.camera.updateProjectionMatrix();
+      viewer3D.renderer.setSize(w, h);
+    }
+
+    function clearThreeGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        group.remove(child);
+        child.traverse(obj => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+            else { if (obj.material.map) obj.material.map.dispose(); obj.material.dispose(); }
+          }
+        });
+      }
+    }
+
+    function makeTextSprite(text, bgColor = 'rgba(15,23,42,0.82)', textColor = '#f8fafc', fontSize = 34) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = `700 ${fontSize}px Segoe UI, sans-serif`;
+      const tw = ctx.measureText(text).width;
+      canvas.width = Math.max(64, Math.ceil(tw + 36));
+      canvas.height = Math.ceil(fontSize + 24);
+      ctx.font = `700 ${fontSize}px Segoe UI, sans-serif`;
+
+      // Rounded rect background
+      const r = 14;
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(2, 2, canvas.width - 4, canvas.height - 4, r);
+      } else {
+        ctx.rect(2, 2, canvas.width - 4, canvas.height - 4);
+      }
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.LinearFilter;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      const ratio = canvas.width / canvas.height;
+      sprite.scale.set(0.45 * ratio, 0.45, 1);
+      return sprite;
+    }
+
+    function rebuild3DScene() {
+      if (!viewer3D.initialized) return;
+
+      // Sync floor selector dropdown
+      const floorSelect = document.getElementById('select-3d-floor');
+      const prevVal = floorSelect.value || 'all';
+      floorSelect.innerHTML = `<option value="all">🏢 Todos os Andares (${state.floors.length})</option>` +
+        state.floors.map(f => `<option value="${f.id}">📍 ${escapeHtml(f.name)}</option>`).join('');
+      if (Array.from(floorSelect.options).some(o => o.value === prevVal)) {
+        floorSelect.value = prevVal;
+      }
+
+      clearThreeGroup(viewer3D.houseGroup);
+      clearThreeGroup(viewer3D.meshGroup);
+      viewer3D.interactiveSwitches = [];
+
+      const filterFloor = floorSelect.value;
+      const visibleFloors = filterFloor === 'all'
+        ? state.floors
+        : state.floors.filter(f => f.id === filterFloor);
+      const visibleFloorIds = new Set(visibleFloors.map(f => f.id));
+      const rooms = state.rooms.filter(r => visibleFloorIds.has(r.floorId));
+
+      const emptyBox = document.getElementById('hud-3d-empty');
+      if (!rooms.length) {
+        emptyBox.style.display = 'block';
+        return;
+      }
+      emptyBox.style.display = 'none';
+
+      // Compute center bounding box across visible rooms
+      const SCALE = 1 / 46; // px -> meters
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      rooms.forEach(r => {
+        minX = Math.min(minX, r.x);
+        maxX = Math.max(maxX, r.x + r.w);
+        minY = Math.min(minY, r.y);
+        maxY = Math.max(maxY, r.y + r.h);
+      });
+      const cx = (minX + maxX) / 2;
+      const cz = (minY + maxY) / 2;
+
+      const wallH = WALL_HEIGHTS[viewer3D.wallHeightMode].h;
+      const wallThick = 0.11;
+      const floorStepY = 3.2;
+
+      const neutralColorHex = {
+        com: 0x10b981,
+        sem: 0xf59e0b,
+        hibrido: 0x38bdf8,
+        verificar: 0x94a3b8
+      };
+
+      const switchWorldPositions = []; // for Zigbee Mesh visualization
+
+      visibleFloors.forEach((floor, fIdx) => {
+        const baseY = fIdx * floorStepY;
+        const floorRooms = rooms.filter(r => r.floorId === floor.id);
+
+        floorRooms.forEach(room => {
+          const rw = room.w * SCALE;
+          const rd = room.h * SCALE;
+          const rx = (room.x + room.w / 2 - cx) * SCALE;
+          const rz = (room.y + room.h / 2 - cz) * SCALE;
+
+          const roomGroup = new THREE.Group();
+          roomGroup.position.set(rx, baseY, rz);
+
+          // Floor slab
+          const floorGeo = new THREE.BoxGeometry(rw, 0.14, rd);
+          const floorMat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(room.bg || '#e2e8f0'),
+            roughness: 0.75,
+            metalness: 0.05
+          });
+          const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+          floorMesh.position.y = 0.07;
+          floorMesh.receiveShadow = true;
+          roomGroup.add(floorMesh);
+
+          // Accent trim border around floor
+          const trimEdges = new THREE.EdgesGeometry(floorGeo);
+          const trimLine = new THREE.LineSegments(trimEdges, new THREE.LineBasicMaterial({ color: new THREE.Color(room.border || '#475569') }));
+          trimLine.position.y = 0.08;
+          roomGroup.add(trimLine);
+
+          // 4 translucent architectural walls
+          const wallMat = new THREE.MeshStandardMaterial({
+            color: 0xe2e8f0,
+            roughness: 0.65,
+            metalness: 0.05,
+            transparent: true,
+            opacity: 0.42
+          });
+          const wallEdgeMat = new THREE.LineBasicMaterial({
+            color: new THREE.Color(room.border || '#64748b'),
+            transparent: true,
+            opacity: 0.75
+          });
+
+          const wallDefs = [
+            { w: rw, d: wallThick, x: 0, z: -rd / 2 + wallThick / 2 }, // North
+            { w: rw, d: wallThick, x: 0, z: rd / 2 - wallThick / 2 },  // South
+            { w: wallThick, d: rd, x: -rw / 2 + wallThick / 2, z: 0 }, // West
+            { w: wallThick, d: rd, x: rw / 2 - wallThick / 2, z: 0 }   // East
+          ];
+
+          wallDefs.forEach(wd => {
+            const g = new THREE.BoxGeometry(wd.w, wallH, wd.d);
+            const m = new THREE.Mesh(g, wallMat);
+            m.position.set(wd.x, 0.14 + wallH / 2, wd.z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            roomGroup.add(m);
+
+            const edge = new THREE.LineSegments(new THREE.EdgesGeometry(g), wallEdgeMat);
+            edge.position.copy(m.position);
+            roomGroup.add(edge);
+          });
+
+          // Room floating label on floor
+          const roomSws = state.switches.filter(s => s.roomId === room.id);
+          const roomLabel = makeTextSprite(`${room.name} (${roomSws.length})`, 'rgba(15, 23, 42, 0.78)', '#f8fafc', 30);
+          roomLabel.position.set(0, 0.35, 0);
+          roomGroup.add(roomLabel);
+
+          // Ceiling Light Fixture (interactive ON/OFF)
+          const prevLightState = viewer3D.roomLightsMap.get(room.id);
+          const isLit = prevLightState ? prevLightState.on : viewer3D.allLightsOn;
+
+          const bulbY = 0.14 + Math.max(wallH - 0.18, 0.85);
+          const bulbGeo = new THREE.SphereGeometry(0.16, 16, 16);
+          const bulbMat = new THREE.MeshStandardMaterial({
+            color: isLit ? 0xfef08a : 0x475569,
+            emissive: isLit ? 0xfacc15 : 0x000000,
+            emissiveIntensity: isLit ? 1.4 : 0
+          });
+          const bulbMesh = new THREE.Mesh(bulbGeo, bulbMat);
+          bulbMesh.position.set(0, bulbY, 0);
+          roomGroup.add(bulbMesh);
+
+          // Soft glow disc on floor when light is on
+          const glowGeo = new THREE.CircleGeometry(Math.min(rw, rd) * 0.36, 24);
+          const glowMat = new THREE.MeshBasicMaterial({
+            color: 0xfef08a,
+            transparent: true,
+            opacity: isLit ? 0.18 : 0,
+            depthWrite: false
+          });
+          const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+          glowMesh.rotation.x = -Math.PI / 2;
+          glowMesh.position.y = 0.155;
+          roomGroup.add(glowMesh);
+
+          const ptLight = new THREE.PointLight(0xfef3c7, isLit ? 0.9 : 0, Math.max(rw, rd) * 1.8);
+          ptLight.position.set(0, bulbY - 0.1, 0);
+          roomGroup.add(ptLight);
+
+          viewer3D.roomLightsMap.set(room.id, {
+            pointLight: ptLight,
+            bulbMat,
+            glowMat,
+            on: isLit
+          });
+
+          // Mount Switches on nearest wall inside room
+          roomSws.forEach(sw => {
+            const pRx = Math.max(8, Math.min(92, sw.rx ?? 50));
+            const pRy = Math.max(8, Math.min(92, sw.ry ?? 50));
+
+            // Snap to nearest wall
+            const dists = [
+              { wall: 'N', d: pRy },
+              { wall: 'S', d: 100 - pRy },
+              { wall: 'W', d: pRx },
+              { wall: 'E', d: 100 - pRx }
+            ].sort((a, b) => a.d - b.d);
+            const nearest = dists[0].wall;
+
+            const swY = 0.14 + Math.min(1.15, wallH * 0.62);
+            const offsetX = ((pRx / 100) - 0.5) * (rw - 0.5);
+            const offsetZ = ((pRy / 100) - 0.5) * (rd - 0.5);
+
+            const swGroup = new THREE.Group();
+            let rotY = 0;
+            if (nearest === 'N') {
+              swGroup.position.set(offsetX, swY, -rd / 2 + wallThick + 0.04);
+              rotY = 0;
+            } else if (nearest === 'S') {
+              swGroup.position.set(offsetX, swY, rd / 2 - wallThick - 0.04);
+              rotY = Math.PI;
+            } else if (nearest === 'W') {
+              swGroup.position.set(-rw / 2 + wallThick + 0.04, swY, offsetZ);
+              rotY = Math.PI / 2;
+            } else {
+              swGroup.position.set(rw / 2 - wallThick - 0.04, swY, offsetZ);
+              rotY = -Math.PI / 2;
+            }
+            swGroup.rotation.y = rotY;
+
+            // Plate dimensions (4x2 vs 4x4)
+            const plateW = sw.boxSize === '4x4' ? 0.42 : 0.24;
+            const plateH = 0.34;
+            const plateColor = sw.color === 'Preto' ? 0x0f172a : sw.color === 'Cinza' ? 0x475569 : 0xf8fafc;
+
+            // Status backlight halo (Neutral wiring indicator)
+            const statusHex = neutralColorHex[sw.neutral] || 0x94a3b8;
+            const haloGeo = new THREE.BoxGeometry(plateW + 0.07, plateH + 0.07, 0.03);
+            const haloMat = new THREE.MeshBasicMaterial({ color: statusHex });
+            const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+            haloMesh.position.z = -0.015;
+            swGroup.add(haloMesh);
+
+            // Switch Glass Plate
+            const plateGeo = new THREE.BoxGeometry(plateW, plateH, 0.05);
+            const plateMat = new THREE.MeshStandardMaterial({
+              color: plateColor,
+              roughness: 0.22,
+              metalness: 0.25
+            });
+            const plateMesh = new THREE.Mesh(plateGeo, plateMat);
+            plateMesh.userData = { switchId: sw.id, roomId: room.id };
+            swGroup.add(plateMesh);
+            viewer3D.interactiveSwitches.push(plateMesh);
+
+            // Glowing Touch LED buttons on plate
+            const gangs = Math.min(6, Math.max(1, sw.gangs));
+            const cols = gangs <= 3 ? gangs : Math.ceil(gangs / 2);
+            const rows = gangs <= 3 ? 1 : 2;
+            const ledMat = new THREE.MeshBasicMaterial({ color: sw.parallel ? 0xc084fc : 0x38bdf8 });
+            for (let i = 0; i < gangs; i++) {
+              const c = i % cols;
+              const rIdx = Math.floor(i / cols);
+              const gx = (c - (cols - 1) / 2) * (plateW / (cols + 0.6));
+              const gy = ((rows - 1) / 2 - rIdx) * 0.11;
+              const led = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.058, 0.015), ledMat);
+              led.position.set(gx, gy, 0.03);
+              swGroup.add(led);
+            }
+
+            // Floating mini tag above switch
+            const tag = makeTextSprite(`${sw.gangs}T`, 'rgba(15,23,42,0.85)', '#fff', 26);
+            tag.scale.multiplyScalar(0.62);
+            tag.position.set(0, plateH / 2 + 0.22, 0.06);
+            swGroup.add(tag);
+
+            roomGroup.add(swGroup);
+
+            // Track world position for Zigbee Mesh
+            const worldPos = new THREE.Vector3(
+              rx + swGroup.position.x,
+              baseY + swGroup.position.y,
+              rz + swGroup.position.z
+            );
+            switchWorldPositions.push({ sw, pos: worldPos });
+          });
+
+          viewer3D.houseGroup.add(roomGroup);
+        });
+      });
+
+      // Build 3D Zigbee Mesh Overlay
+      if (viewer3D.showZigbeeMesh && switchWorldPositions.length > 0) {
+        const zigbeeSws = switchWorldPositions.filter(item => item.sw.protocol === 'Zigbee');
+        if (zigbeeSws.length > 0) {
+          // Place virtual Zigbee Hub beacon near center of ground floor
+          const hubPos = new THREE.Vector3(0, 0.48, 0);
+          const hubGeo = new THREE.OctahedronGeometry(0.24, 0);
+          const hubMat = new THREE.MeshStandardMaterial({
+            color: 0xa855f7,
+            emissive: 0x7c3aed,
+            emissiveIntensity: 0.9
+          });
+          const hubMesh = new THREE.Mesh(hubGeo, hubMat);
+          hubMesh.position.copy(hubPos);
+          viewer3D.meshGroup.add(hubMesh);
+
+          const hubLabel = makeTextSprite('📡 Hub Zigbee 3.0', 'rgba(124, 58, 237, 0.9)', '#ffffff', 28);
+          hubLabel.position.set(0, 0.98, 0);
+          viewer3D.meshGroup.add(hubLabel);
+
+          const routers = zigbeeSws.filter(x => x.sw.neutral === 'com');
+          const endDevices = zigbeeSws.filter(x => x.sw.neutral !== 'com');
+
+          const addArc = (p1, p2, colorHex, opacity = 0.72) => {
+            const mid = p1.clone().add(p2).multiplyScalar(0.5);
+            mid.y += Math.max(0.7, p1.distanceTo(p2) * 0.18);
+            const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+            const points = curve.getPoints(24);
+            const geo = new THREE.BufferGeometry().setFromPoints(points);
+            const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
+            viewer3D.meshGroup.add(new THREE.Line(geo, mat));
+          };
+
+          // Connect Hub -> Routers (strong green mesh)
+          routers.forEach(rt => addArc(hubPos, rt.pos, 0x10b981, 0.85));
+
+          // Connect End-devices -> nearest Router (or Hub if none)
+          const sources = routers.length > 0 ? [...routers.map(r => r.pos), hubPos] : [hubPos];
+          endDevices.forEach(ed => {
+            let bestSrc = hubPos;
+            let bestDist = Infinity;
+            sources.forEach(src => {
+              const d = src.distanceTo(ed.pos);
+              if (d < bestDist) { bestDist = d; bestSrc = src; }
+            });
+            addArc(bestSrc, ed.pos, ed.sw.neutral === 'sem' ? 0xf59e0b : 0x94a3b8, 0.55);
+          });
+        }
+      }
+
+      // Fit camera distance nicely to house size
+      const span = Math.max((maxX - minX) * SCALE, (maxY - minY) * SCALE, 8);
+      viewer3D.targetSpherical.radius = Math.min(34, Math.max(11, span * 1.35));
+      viewer3D.targetLook.y = ((visibleFloors.length - 1) * floorStepY) / 2 + 0.7;
+    }
+
+    function animate3D() {
+      viewer3D.animId = requestAnimationFrame(animate3D);
+      if (!document.getElementById('view-3d').classList.contains('active')) return;
+
+      if (viewer3D.autoSpin) {
+        viewer3D.targetSpherical.theta += 0.004;
+      }
+
+      // Smooth damping
+      const lerp = 0.12;
+      viewer3D.spherical.theta += (viewer3D.targetSpherical.theta - viewer3D.spherical.theta) * lerp;
+      viewer3D.spherical.phi += (viewer3D.targetSpherical.phi - viewer3D.spherical.phi) * lerp;
+      viewer3D.spherical.radius += (viewer3D.targetSpherical.radius - viewer3D.spherical.radius) * lerp;
+      viewer3D.currentLook.x += (viewer3D.targetLook.x - viewer3D.currentLook.x) * lerp;
+      viewer3D.currentLook.y += (viewer3D.targetLook.y - viewer3D.currentLook.y) * lerp;
+      viewer3D.currentLook.z += (viewer3D.targetLook.z - viewer3D.currentLook.z) * lerp;
+
+      const { theta, phi, radius } = viewer3D.spherical;
+      viewer3D.camera.position.set(
+        viewer3D.currentLook.x + radius * Math.sin(phi) * Math.sin(theta),
+        viewer3D.currentLook.y + radius * Math.cos(phi),
+        viewer3D.currentLook.z + radius * Math.sin(phi) * Math.cos(theta)
+      );
+      viewer3D.camera.lookAt(viewer3D.currentLook.x, viewer3D.currentLook.y, viewer3D.currentLook.z);
+
+      viewer3D.renderer.render(viewer3D.scene, viewer3D.camera);
+    }
+
+    function handle3DClick(e) {
+      if (!viewer3D.initialized || !viewer3D.interactiveSwitches.length) return;
+      const rect = viewer3D.renderer.domElement.getBoundingClientRect();
+      const mouse = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      viewer3D.raycaster.setFromCamera(mouse, viewer3D.camera);
+      const hits = viewer3D.raycaster.intersectObjects(viewer3D.interactiveSwitches, false);
+      if (hits.length > 0) {
+        const { switchId, roomId } = hits[0].object.userData;
+        viewer3D.selectedSwitchId = switchId;
+        toggleRoom3DLight(roomId);
+        show3DInspector(switchId);
+      }
+    }
+
+    function toggleRoom3DLight(roomId) {
+      const entry = viewer3D.roomLightsMap.get(roomId);
+      if (!entry) return;
+      entry.on = !entry.on;
+      entry.pointLight.intensity = entry.on ? 0.9 : 0;
+      entry.bulbMat.color.setHex(entry.on ? 0xfef08a : 0x475569);
+      entry.bulbMat.emissive.setHex(entry.on ? 0xfacc15 : 0x000000);
+      entry.bulbMat.emissiveIntensity = entry.on ? 1.4 : 0;
+      entry.glowMat.opacity = entry.on ? 0.18 : 0;
+    }
+
+    function show3DInspector(switchId) {
+      const sw = state.switches.find(s => s.id === switchId);
+      if (!sw) return;
+      const room = state.rooms.find(r => r.id === sw.roomId);
+      const lit = viewer3D.roomLightsMap.get(sw.roomId)?.on;
+
+      document.getElementById('insp-3d-title').textContent = `${room ? room.name : ''} — ${sw.label}`;
+      const extras = [
+        `${sw.gangs} ${sw.gangs === 1 ? 'tecla' : 'teclas'} (${sw.boxSize})`,
+        `${sw.protocol} • ${sw.style} • ${sw.color}`,
+        `Fiação: ${neutralLabel(sw.neutral)}`,
+        sw.parallel ? '🔁 Paralelo (3-Way)' : null,
+        (sw.outlet && sw.outlet !== 'nenhuma') ? `🔌 +Tomada ${sw.outlet}` : null,
+        sw.notes ? `📝 ${sw.notes}` : null
+      ].filter(Boolean).join('<br>');
+
+      document.getElementById('insp-3d-meta').innerHTML = extras;
+      document.getElementById('insp-3d-toggle-light').textContent = lit ? '💡 Apagar Luz do Cômodo' : '💡 Acender Luz do Cômodo';
+      document.getElementById('hud-3d-inspector').classList.add('open');
+    }
+
+    function close3DInspector() {
+      document.getElementById('hud-3d-inspector').classList.remove('open');
+      viewer3D.selectedSwitchId = null;
+    }
+
+    function toggleSelected3DRoomLight() {
+      const sw = state.switches.find(s => s.id === viewer3D.selectedSwitchId);
+      if (!sw) return;
+      toggleRoom3DLight(sw.roomId);
+      show3DInspector(sw.id);
+    }
+
+    function editSelected3DSwitch() {
+      const sw = state.switches.find(s => s.id === viewer3D.selectedSwitchId);
+      if (sw) openSwitchModal(sw.roomId, sw.id);
+    }
+
+    function set3DCameraPreset(preset) {
+      viewer3D.targetLook.x = 0;
+      viewer3D.targetLook.z = 0;
+      if (preset === 'iso') {
+        viewer3D.targetSpherical.theta = Math.PI * 0.25;
+        viewer3D.targetSpherical.phi = Math.PI * 0.34;
+      } else if (preset === 'top') {
+        viewer3D.targetSpherical.theta = 0;
+        viewer3D.targetSpherical.phi = 0.19;
+      } else if (preset === 'front') {
+        viewer3D.targetSpherical.theta = 0;
+        viewer3D.targetSpherical.phi = Math.PI * 0.43;
+      }
+    }
+
+    function toggle3DSpin() {
+      viewer3D.autoSpin = !viewer3D.autoSpin;
+      document.getElementById('btn-3d-spin').classList.toggle('active', viewer3D.autoSpin);
+    }
+
+    function cycle3DWallHeight() {
+      viewer3D.wallHeightMode = (viewer3D.wallHeightMode + 1) % WALL_HEIGHTS.length;
+      document.getElementById('btn-3d-walls').textContent = `🧱 Paredes: ${WALL_HEIGHTS[viewer3D.wallHeightMode].label}`;
+      rebuild3DScene();
+    }
+
+    function toggleAll3DLights() {
+      viewer3D.allLightsOn = !viewer3D.allLightsOn;
+      document.getElementById('btn-3d-lights').textContent = viewer3D.allLightsOn ? '💡 Luzes: Ligadas' : '🌑 Luzes: Apagadas';
+      document.getElementById('btn-3d-lights').classList.toggle('active', viewer3D.allLightsOn);
+      viewer3D.roomLightsMap.forEach(entry => {
+        entry.on = viewer3D.allLightsOn;
+        entry.pointLight.intensity = entry.on ? 0.9 : 0;
+        entry.bulbMat.color.setHex(entry.on ? 0xfef08a : 0x475569);
+        entry.bulbMat.emissive.setHex(entry.on ? 0xfacc15 : 0x000000);
+        entry.bulbMat.emissiveIntensity = entry.on ? 1.4 : 0;
+        entry.glowMat.opacity = entry.on ? 0.18 : 0;
+      });
+    }
+
+    function toggle3DMesh() {
+      viewer3D.showZigbeeMesh = !viewer3D.showZigbeeMesh;
+      document.getElementById('btn-3d-mesh').classList.toggle('active', viewer3D.showZigbeeMesh);
+      rebuild3DScene();
+    }
+
+    function toggle3DFullscreen() {
+      const el = document.getElementById('view-3d');
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    /* ================= CELULAR <-> PC SYNC (COMPRESSED LINK/CODE) ================= */
+    function toBase64Url(bytes) {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function fromBase64Url(str) {
+      const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+      const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+
+    async function encodeStateToToken() {
+      // Exclude heavy base64 bgImage so the URL stays compact
+      const slim = {
+        ...state,
+        floors: state.floors.map(f => ({ id: f.id, name: f.name, bgImage: null }))
+      };
+      const jsonBytes = new TextEncoder().encode(JSON.stringify(slim));
+      if (typeof CompressionStream !== 'undefined') {
+        const cs = new CompressionStream('gzip');
+        const writer = cs.writable.getWriter();
+        writer.write(jsonBytes);
+        writer.close();
+        const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+        return 'gz_' + toBase64Url(compressed);
+      }
+      return 'b64_' + toBase64Url(jsonBytes);
+    }
+
+    async function decodeTokenToState(token) {
+      let clean = token.trim();
+      const hashIdx = clean.indexOf('#');
+      if (hashIdx !== -1) clean = clean.slice(hashIdx + 1);
+      clean = clean.replace(/^mapa3d=/, '').replace(/^mapa=/, '');
+
+      let jsonText = '';
+      if (clean.startsWith('gz_')) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('Seu navegador não suporta descompressão gzip. Use o Backup JSON.');
+        }
+        const bytes = fromBase64Url(clean.slice(3));
+        const ds = new DecompressionStream('gzip');
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        jsonText = await new Response(ds.readable).text();
+      } else if (clean.startsWith('b64_')) {
+        jsonText = new TextDecoder().decode(fromBase64Url(clean.slice(4)));
+      } else {
+        // Try raw JSON fallback
+        jsonText = clean;
+      }
+
+      const data = JSON.parse(jsonText);
+      if (!data.floors || !data.rooms || !data.switches) {
+        throw new Error('Código de mapa inválido.');
+      }
+      return { ...createDefaultState(), ...data };
+    }
+
+    let lastTransferToken = '';
+
+    async function openTransferModal() {
+      document.getElementById('transfer-import-input').value = '';
+      const hasBg = state.floors.some(f => !!f.bgImage);
+      document.getElementById('transfer-bg-warning').style.display = hasBg ? 'block' : 'none';
+      document.getElementById('transfer-modal').classList.add('open');
+      await refreshTransferLink();
+    }
+
+    async function refreshTransferLink() {
+      const input = document.getElementById('transfer-link-input');
+      input.value = 'Gerando link compactado...';
+      try {
+        lastTransferToken = await encodeStateToToken();
+        const open3d = document.getElementById('transfer-open-3d').checked;
+        const baseUrl = window.location.href.split('#')[0];
+        input.value = `${baseUrl}#${open3d ? 'mapa3d' : 'mapa'}=${lastTransferToken}`;
+      } catch (e) {
+        input.value = 'Erro ao gerar link: ' + e.message;
+      }
+    }
+
+    function copyTransferLink() {
+      const val = document.getElementById('transfer-link-input').value;
+      if (!val) return;
+      navigator.clipboard.writeText(val).then(() => {
+        showToast('Link copiado! Abra no PC para ver em 3D 🖥️');
+      }).catch(() => {
+        document.getElementById('transfer-link-input').select();
+        document.execCommand('copy');
+        showToast('Link copiado!');
+      });
+    }
+
+    function copyTransferCode() {
+      if (!lastTransferToken) return;
+      navigator.clipboard.writeText(lastTransferToken).then(() => {
+        showToast('Código copiado! Cole no PC em "Enviar pro PC" 🔑');
+      }).catch(() => prompt('Copie o código abaixo:', lastTransferToken));
+    }
+
+    function sendTransferWhatsApp() {
+      const link = document.getElementById('transfer-link-input').value;
+      if (!link) return;
+      const text = `🏠 Mapa da minha casa (${state.rooms.length} cômodos, ${state.switches.length} interruptores) — Abrir em 3D no PC:\n${link}`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    }
+
+    async function importFromTransferInput(openIn3D) {
+      const raw = document.getElementById('transfer-import-input').value.trim();
+      if (!raw) {
+        alert('Cole um link ou código recebido antes de carregar.');
+        return;
+      }
+      try {
+        const imported = await decodeTokenToState(raw);
+        state = imported;
+        selectedRoomId = null;
+        saveState();
+        renderAll();
+        closeModal('transfer-modal');
+        if (openIn3D) {
+          switchTab('3d');
+          showToast('Mapa carregado em 3D! 🧊');
+        } else {
+          switchTab('map');
+          showToast('Mapa carregado com sucesso! 🗺️');
+        }
+      } catch (e) {
+        alert('Não foi possível ler o código/link: ' + e.message);
+      }
+    }
+
+    async function checkUrlHashOnLoad() {
+      const hash = window.location.hash || '';
+      if (!hash.startsWith('#mapa=') && !hash.startsWith('#mapa3d=')) return;
+      const wants3D = hash.startsWith('#mapa3d=');
+      try {
+        const imported = await decodeTokenToState(hash);
+        const hasLocal = state.rooms.length > 0;
+        if (!hasLocal || confirm(`Recebido um mapa com ${imported.rooms.length} cômodo(s) e ${imported.switches.length} interruptor(es) pelo link! Deseja carregar este mapa agora?`)) {
+          state = imported;
+          selectedRoomId = null;
+          saveState();
+          renderAll();
+          if (wants3D) switchTab('3d');
+          showToast('Mapa recebido com sucesso! 🎉');
+        }
+        // Clean hash so reload won't re-prompt
+        if (history.replaceState) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      } catch (e) {
+        console.warn('Falha ao ler mapa da URL:', e);
+      }
+    }
+
+    // Init
+    renderAll();
+    checkUrlHashOnLoad();
+  </script>
+</body>
+</html>
